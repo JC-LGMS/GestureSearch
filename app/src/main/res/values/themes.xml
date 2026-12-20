@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Jean-Cyril Poiraud <jclgms@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <!-- Fond de fenêtre clair ; les couleurs de l'interface viennent de Compose. -->
+    <style name="Theme.GestureSearch" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
