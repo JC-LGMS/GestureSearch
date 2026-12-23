@@ -8,3 +8,10 @@
 -keep class * extends androidx.room.RoomDatabase {
     <init>();
 }
+
+# ML Kit découvre ses composants (dont RemoteModelManager) par réflexion via les métadonnées
+# du manifeste : sans leur constructeur, R8 les retire et RemoteModelManager.getInstance()
+# renvoie null en release.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}

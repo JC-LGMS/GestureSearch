@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.23
+- Correction du modèle toujours indisponible en release et du clic sans effet sur « Télécharger le modèle » : R8 retirait les constructeurs des composants ML Kit (`ComponentRegistrar`), `RemoteModelManager.getInstance()` renvoyait alors `null`. Règle ProGuard ajoutée pour conserver leurs constructeurs ; le téléchargement du modèle depuis la zone de dessin fonctionne.
+
 ## 0.22
 - Modèle indisponible ou supprimé : la zone de dessin affiche le message et un lien « Télécharger le modèle » qui relance la préparation/téléchargement.
 

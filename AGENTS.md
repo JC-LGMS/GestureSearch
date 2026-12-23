@@ -79,6 +79,13 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   `keystore.properties`. Ne jamais `git push` ni créer de release sans demande explicite.
 - Après un changement de `proguard-rules.pro` ou de configuration release, tester la release
   sur appareil (R8 peut casser ce que le debug ne voit pas).
+- **Piège R8 vécu (0.22 → 0.23)** : ML Kit découvre ses composants par réflexion via les
+  métadonnées de manifeste (`ComponentRegistrar`) ; R8 retirait leurs constructeurs, donc
+  `MlKitContext.get(RemoteModelManager.class)` renvoyait `null` et `prepare()` levait une
+  `NullPointerException` (`getClass()` sur null) immédiate en release uniquement (le clic
+  « Télécharger le modèle » semblait sans effet). `proguard-rules.pro` garde `<init>()` de
+  toute classe implémentant `com.google.firebase.components.ComponentRegistrar` ; vérifier
+  en release sur appareil que `prepare()` aboutit (le modèle se télécharge).
 - **Piège R8 vécu (0.20 → 0.21)** : ML Kit tire `androidx.work:work-runtime:2.7.0` +
   `room-runtime:2.2.5` ; R8 supprimait le constructeur sans argument de
   `androidx.work.impl.WorkDatabase_Impl`, d'où un crash au démarrage de la release

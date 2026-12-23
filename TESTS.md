@@ -129,8 +129,8 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 | ID | Étapes | Attendu |
 |----|--------|---------|
-| F-50 | Ouvrir Réglages. | « v0.22 » est affichée en haut à droite, sur la ligne du titre « Réglages », dans une taille plus petite. |
-| F-51 | Appuyer sur la version. | Le changelog s'ouvre et liste 0.22, 0.21, 0.20, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 puis 0.1 avec leurs changements (en français ou en anglais selon la langue de l'application). |
+| F-50 | Ouvrir Réglages. | « v0.23 » est affichée en haut à droite, sur la ligne du titre « Réglages », dans une taille plus petite. |
+| F-51 | Appuyer sur la version. | Le changelog s'ouvre et liste 0.23, 0.22, 0.21, 0.20, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 puis 0.1 avec leurs changements (en français ou en anglais selon la langue de l'application). |
 | F-80 | Ouvrir l'application. | Le séparateur entre les résultats et la zone de dessin est un bandeau orange dégradé de 4 dp (couleurs du fond de l'icône). |
 | F-52 | Fermer le changelog puis les réglages. | Retour à l'écran de recherche sans perte de la requête en cours. |
 | F-53 | Appui long sur l'icône de l'appli. | Raccourci « Rechercher » visible et fonctionnel. |

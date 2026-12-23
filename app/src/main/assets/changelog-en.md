@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.23
+- Fixed model always unavailable in release and the "Download model" link doing nothing: R8 removed ML Kit component constructors (`ComponentRegistrar`), so `RemoteModelManager.getInstance()` returned null. Added a ProGuard rule keeping their constructors; model download from the drawing area now works.
+
 ## 0.22
 - Model unavailable or deleted: the drawing area shows the message and a "Download model" link that restarts preparation/download.
 
