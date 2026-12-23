@@ -1,5 +1,7 @@
 # Gesture Search
 
+[English version](#english)
+
 Rechercher un contact, une appli ou un réglage Android en dessinant des lettres au doigt,
 sans clavier. Tout reste sur l'appareil (reconnaissance ML Kit Digital Ink, historique et
 alias locaux) ; le réseau ne sert qu'à télécharger le modèle d'écriture.
@@ -11,7 +13,7 @@ Dépôt public : https://github.com/JC-LGMS/GestureSearch — releases : https:/
 - [AGENTS.md](AGENTS.md) — mémoire d'ingénierie (pile, pièges, version/release, signature).
 - [FEATURES.md](FEATURES.md) / [FEATURES.en.md](FEATURES.en.md) — fonctionnalités FR/EN.
 - [TESTS.md](TESTS.md) / [TESTS.en.md](TESTS.en.md) — tests techniques et fonctionnels FR/EN.
-- Aide intégrée et changelog bilingues dans l'application (`v0.21`).
+- Aide intégrée et changelog bilingues dans l'application.
 
 ## Build
 
