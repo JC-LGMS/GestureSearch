@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Jean-Cyril Poiraud <jclgms@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_search_tile"
+        android:shortcutId="search"
+        android:shortcutLongLabel="@string/shortcut_search_long"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="fr.jeancyrilp.gesturesearch.MainActivity"
+            android:targetPackage="fr.jeancyrilp.gesturesearch" />
+    </shortcut>
+</shortcuts>

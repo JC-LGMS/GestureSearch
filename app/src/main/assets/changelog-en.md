@@ -1,0 +1,95 @@
+# Changelog
+
+## 0.21
+- Fixed release startup crash: WorkManager (transitive dependency of ML Kit) could no longer find its Room database constructor after R8; added a ProGuard rule to keep `<init>()` on `RoomDatabase` subclasses.
+
+## 0.20
+- The divider between results and the drawing area now uses the icon's orange gradient and is 4 dp thick.
+- Automatic versioning and PressIA-style release APK generation (R8 + shrunk resources, dated naming, release signature separate from debug).
+
+## 0.19
+- Fixed multi-stroke drawing (e.g. "B"): the pause delay no longer runs while a stroke is in progress, so the letter is not recognised mid-drawing.
+
+## 0.18
+- Exclusion list: category shown under each item (Contact, App, Setting).
+- Settings: language selects (app, handwriting) become bordered dropdown fields with an arrow and a check mark on the selected option.
+- Space halved between the recognised query and candidate corrections, which are now compact and clickable.
+- Results: letters/digits matching the search are bold (accents, handwriting confusions and aliases included).
+
+## 0.17
+- "Exclusion list" placed right below "Alias list" in settings and opened in a dialog on tap (with "Restore").
+- Reliable drawing while results update: the current gesture is no longer interrupted and ink shows live under the finger.
+
+## 0.16
+- Added spacing between the title and the first result; smaller result icons.
+- Choice of items to back up/restore now opens when tapping Back up or Restore (settings, aliases, usage history, learning, exclusions).
+- Single widget, resizable from 1×1 to 2×1, using the app icon's orange gradient background.
+- Exclude a result from future searches (long-press dialog); exclusions list in settings to restore an item.
+- "Alias list" in settings to view, edit or delete aliases.
+- Documentation and changelog available in French and English.
+
+## 0.15
+- Results list scrolls back to top on every new letter/search and when clearing.
+- Home title adapts to enabled categories ("Write to find (contact, app or setting)").
+- Settings: help icon next to the gear; scrollbar flush to the right edge; thinner pause and stroke-width sliders; light separators between blocks; alias hint first and separated; Download button hidden when the model is ready; app language setting (model language follows); choose items to back up/restore; confirmation before clearing usage history.
+- Contact photos (or initial) and app/settings icons shown in results.
+
+## 0.14
+- Settings button replaced with a gear icon.
+- First launch: choose pause between letters (short 350 ms, medium 500 ms, long 650 ms) and search categories (all by default), saved and editable in settings.
+- Handwriting model language actually in use displayed in settings (e.g. "Model in use: Français (fr-FR)").
+- Search categories moved right after pause; visible scrollbar in the settings dialog.
+- Handwriting confusions: O also finds 0; i also finds l and 1; S/5, B/8, Z/2, G/Q/6/9.
+
+## 0.13
+- Continuous writing: several letters drawn in a row without pausing are recognised as one string (word) and searched as such; learning and backup accept multi-letter candidates.
+
+## 0.12
+- Horizontal left-to-right handwriting stroke is no longer treated as "clear all": it is recognised as handwriting (Clear button remains).
+
+## 0.11
+- Main screen reorganised: results on top, handwriting area at the bottom.
+
+## 0.10
+- Version shown at top right of the Settings dialog, on the title line in smaller type, as v0.x; tapping it opens the changelog.
+
+## 0.9
+- Icon applied as mirrored version: magnifier on the right, handwriting to the left (icon and header).
+
+## 0.8
+- Icon: single white handwritten stroke forming the magnifier (ring, looped handle and signature) on an orange gradient background.
+
+## 0.7
+- Icon: clearer magnifier (closed ring, clean handle) with a finger stroke inside.
+
+## 0.6
+- Icon restyled: magnifier and finger stroke in one thin white line on indigo-to-royal-blue gradient; same style in the app header.
+
+## 0.5
+- Icon: wavy finger stroke inside the magnifier (replaces letter G), and icon shown at top left of the main screen.
+
+## 0.4
+- Adaptive icon: magnifier and finger-drawn letter G on a blue gradient background.
+
+## 0.3
+- P1: adjustable stroke width, offline model management (size, delete, re-download).
+- Aliases per contact, app or setting (long-press a result).
+- Handwriting learning: a corrected candidate is ranked up next time and remembered.
+- Bilingual French / English UI (follows the system language).
+- 1×1 and 2×1 widgets opening search.
+- Full backup / restore: settings, aliases, usage frequencies and handwriting learning.
+
+## 0.2
+- Full search: contacts (multiple numbers), installed apps and Android settings shortcuts.
+- Candidate-based recognition: all plausible letters of a glyph are tried; ranking by prefix then local usage frequency.
+- Gestures: swipe left to delete the last letter, up for a space.
+- Actions: direct call (permission asked on first call, fallback to dialer) and SMS; open apps and settings.
+- Settings: pause in 10 ms steps (200–1500 ms), light/dark/system theme, handwriting language, toggleable categories, manual backup/restore, clear usage history, assistant role.
+- Access: static shortcut, Quick Settings tile, assistant intent.
+- Unit tests for search engine, gestures, settings backup and changelog.
+
+## 0.1
+- Character recognition engine (ML Kit Digital Ink, models downloaded on device).
+- Stroke segmentation with adjustable pause.
+- Test screen: finger drawing, candidates and score.
+- Light / dark / system theme.
