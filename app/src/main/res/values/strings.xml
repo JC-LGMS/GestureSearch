@@ -17,7 +17,10 @@
     <string name="help_body">• Écrivez des lettres au doigt dans la zone du bas.\n• Sans pause entre les lettres, le mot est reconnu d\'un bloc ; une pause sépare deux morceaux de texte.\n• Glissez vers la gauche pour effacer la dernière lettre, vers le haut pour un espace.\n• Les résultats s\'affichent en haut : touchez pour ouvrir ou appeler, appui long pour donner un alias.\n• Lettres et chiffres proches sont équivalents (O/0, i/l/1, S/5, B/8, Z/2, G/Q/6/9).\n• La roue crantée ouvre les réglages : pause, catégories, épaisseur du trait, thème, langues, modèle hors ligne, sauvegarde et restauration.\n• Aucune donnée ne quitte l\'appareil : reconnaissance, alias et historique restent locaux ; le réseau ne sert qu\'à télécharger le modèle d\'écriture.</string>
     <string name="demo_error">Modèle indisponible (vérifiez la connexion)</string>
     <string name="demo_clear">Effacer</string>
-    <string name="status_model_deleted">Modèle supprimé — téléchargez-le dans les réglages</string>
+    <string name="status_model_deleted">Modèle supprimé</string>
+    <string name="model_deleted_draw_message">Le modèle d\'écriture a été supprimé.</string>
+    <string name="model_unavailable_draw_message">Le modèle d\'écriture est indisponible (vérifiez la connexion).</string>
+    <string name="model_download_link">Télécharger le modèle</string>
     <string name="search_draw_hint">Dessinez des lettres ici (glissez ← pour corriger, ↑ pour un espace)</string>
     <string name="search_no_result">Aucun résultat</string>
     <string name="action_space">Espace</string>

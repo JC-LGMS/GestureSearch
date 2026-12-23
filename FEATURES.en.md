@@ -17,7 +17,7 @@ Everything happens on the device; no account, no ads.
 
 ### Recognition (engine)
 - ML Kit Digital Ink Recognition, on device (`fr.jeancyrilp.gesturesearch.recognition`).
-- Language model downloaded once (~ 20 MB), visible state: preparing / ready / failed.
+- Language model downloaded once (~ 20 MB), visible state: preparing / ready / failed. When unavailable or deleted, the drawing area shows the message and a "Download model" link to restart the download.
 - Several candidates per glyph with score; all plausible interpretations of a glyph are tried by search.
 - Handwriting language chosen in settings (default: system language, fallback `en-US`) among verified ML Kit languages.
 - Active model language shown in settings, e.g. "Model in use: Français (fr-FR)".

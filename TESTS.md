@@ -129,8 +129,8 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 | ID | Étapes | Attendu |
 |----|--------|---------|
-| F-50 | Ouvrir Réglages. | « v0.21 » est affichée en haut à droite, sur la ligne du titre « Réglages », dans une taille plus petite. |
-| F-51 | Appuyer sur la version. | Le changelog s'ouvre et liste 0.21, 0.20, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 puis 0.1 avec leurs changements (en français ou en anglais selon la langue de l'application). |
+| F-50 | Ouvrir Réglages. | « v0.22 » est affichée en haut à droite, sur la ligne du titre « Réglages », dans une taille plus petite. |
+| F-51 | Appuyer sur la version. | Le changelog s'ouvre et liste 0.22, 0.21, 0.20, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 puis 0.1 avec leurs changements (en français ou en anglais selon la langue de l'application). |
 | F-80 | Ouvrir l'application. | Le séparateur entre les résultats et la zone de dessin est un bandeau orange dégradé de 4 dp (couleurs du fond de l'icône). |
 | F-52 | Fermer le changelog puis les réglages. | Retour à l'écran de recherche sans perte de la requête en cours. |
 | F-53 | Appui long sur l'icône de l'appli. | Raccourci « Rechercher » visible et fonctionnel. |
@@ -145,6 +145,7 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 | F-61 | Ouvrir Réglages sur la section « Modèle hors ligne » quand le modèle est prêt. | La taille est affichée et seul « Supprimer le modèle » est proposé (pas de bouton Télécharger). |
 | F-62 | Appuyer sur « Supprimer le modèle ». | La taille baisse (fichiers du modèle supprimés), l'écran principal indique « Modèle supprimé » et ne reconnaît plus ; la section propose alors « Télécharger ». |
 | F-63 | Appuyer sur « Télécharger » après suppression, réseau actif. | « Préparation du modèle… » puis le titre d'accueil, reconnaissance à nouveau fonctionnelle. |
+| F-63d | Modèle supprimé ou indisponible (premier lancement hors ligne), observer la zone de dessin. | Message « Le modèle d'écriture a été supprimé / est indisponible » et lien souligné « Télécharger le modèle » ; le bouton Espace/Effacer sont masqués. Un appui sur le lien relance la préparation/téléchargement et la reconnaissance redevient disponible. |
 | F-63b | Dans les réglages, choisir « Langue de l'application » : English, puis Français. | Toute l'interface change de langue immédiatement ; avec la langue d'écriture « Même que l'application », le modèle de cette langue est préparé/téléchargé et « Modèle utilisé » l'indique. |
 | F-63c | Ouvrir les réglages. | « Liste des alias » et « Liste des exclusions » sont en premier et séparées ; des séparateurs légers séparent les blocs ; l'ascenseur est collé au bord droit de la popup ; les sélecteurs pause/épaisseur sont fins et fonctionnels. |
 | F-64 | Dessiner une lettre, appuyer sur un autre candidat que le premier. | La requête utilise la lettre choisie ; après une nouvelle reconnaissance similaire, ce candidat remonte avant l'ancien meilleur. |

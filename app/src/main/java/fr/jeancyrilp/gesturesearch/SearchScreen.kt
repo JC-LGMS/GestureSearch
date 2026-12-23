@@ -79,6 +79,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -374,6 +375,11 @@ fun SearchScreen(
         pauseJob = null
     }
 
+    fun downloadModel() {
+        modelDeleted = false
+        modelRetry++
+    }
+
     val queryGlyphs = glyphs.mapNotNull { it.query }
     val allItems = buildList {
         addAll(contacts)
@@ -524,49 +530,74 @@ fun SearchScreen(
                 }
             }
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                if (glyphs.isEmpty()) {
+                val modelUnavailable = modelState == ModelState.Failed || modelState == ModelState.Deleted
+                if (modelUnavailable) {
                     Text(
-                        stringResource(R.string.search_draw_hint),
+                        stringResource(
+                            if (modelState == ModelState.Deleted) {
+                                R.string.model_deleted_draw_message
+                            } else {
+                                R.string.model_unavailable_draw_message
+                            }
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                } else {
                     Text(
-                        glyphs.joinToString("") { it.query?.displayText ?: "…" },
-                        style = MaterialTheme.typography.headlineLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        stringResource(R.string.model_download_link),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable { downloadModel() }
+                            .padding(vertical = 6.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
                     )
-                }
-                if (lastCandidates.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        for (candidate in lastCandidates.take(5)) {
-                            Text(
-                                "${candidate.text} ${(candidate.score * 100).roundToInt()}%",
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .clickable { chooseCandidate(candidate) }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                } else {
+                    if (glyphs.isEmpty()) {
+                        Text(
+                            stringResource(R.string.search_draw_hint),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            glyphs.joinToString("") { it.query?.displayText ?: "…" },
+                            style = MaterialTheme.typography.headlineLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (lastCandidates.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            for (candidate in lastCandidates.take(5)) {
+                                Text(
+                                    "${candidate.text} ${(candidate.score * 100).roundToInt()}%",
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .clickable { chooseCandidate(candidate) }
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = { appendSpace() }) {
-                        Text(stringResource(R.string.action_space))
-                    }
-                    TextButton(onClick = { clearAll() }) {
-                        Text(stringResource(R.string.demo_clear))
+                    Spacer(modifier = Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = { appendSpace() }) {
+                            Text(stringResource(R.string.action_space))
+                        }
+                        TextButton(onClick = { clearAll() }) {
+                            Text(stringResource(R.string.demo_clear))
+                        }
                     }
                 }
             }
@@ -631,10 +662,7 @@ fun SearchScreen(
             },
             modelEpoch = modelEpoch,
             modelReady = modelState == ModelState.Ready,
-            onDownloadModel = {
-                modelDeleted = false
-                modelRetry++
-            },
+            onDownloadModel = { downloadModel() },
             onDeleteModel = {
                 scope.launch {
                     deleteOfflineModel(effectiveLanguage)

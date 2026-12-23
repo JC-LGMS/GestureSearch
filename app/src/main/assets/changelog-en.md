@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.22
+- Model unavailable or deleted: the drawing area shows the message and a "Download model" link that restarts preparation/download.
+
 ## 0.21
 - Fixed release startup crash: WorkManager (transitive dependency of ML Kit) could no longer find its Room database constructor after R8; added a ProGuard rule to keep `<init>()` on `RoomDatabase` subclasses.
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.22
+- Modèle indisponible ou supprimé : la zone de dessin affiche le message et un lien « Télécharger le modèle » qui relance la préparation/téléchargement.
+
 ## 0.21
 - Correction du plantage au lancement en release : WorkManager (dépendance transitive de ML Kit) ne retrouvait plus le constructeur de sa base Room après R8 ; règle ProGuard ajoutée pour conserver `<init>()` des `RoomDatabase`.
 

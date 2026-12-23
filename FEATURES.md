@@ -17,7 +17,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 
 ### Reconnaissance (moteur)
 - ML Kit Digital Ink Recognition, exécuté sur l'appareil (`fr.jeancyrilp.gesturesearch.recognition`).
-- Modèle linguistique téléchargé une fois (~ 20 Mo), avec état visible : préparation / prêt / échec.
+- Modèle linguistique téléchargé une fois (~ 20 Mo), avec état visible : préparation / prêt / échec. S'il est indisponible ou supprimé, la zone de dessin affiche le message et un lien « Télécharger le modèle » pour relancer le téléchargement.
 - Plusieurs candidats par glyphe, avec un score ; toutes les interprétations plausibles d'un glyphe sont essayées par la recherche.
 - Langue d'écriture choisie dans les réglages (défaut : langue du système, repli `en-US`) parmi les langues ML Kit vérifiées.
 

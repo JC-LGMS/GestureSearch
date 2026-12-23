@@ -147,8 +147,9 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 | ID | Steps | Expected |
 |----|-------|----------|
-| F-50 | Open settings. | "v0.21" shown top right on the "Settings" title line, smaller size. |
-| F-51 | Tap version. | Changelog opens listing 0.21 down to 0.1 with changes, in French or English according to app language. |
+| F-50 | Open settings. | "v0.22" shown top right on the "Settings" title line, smaller size. |
+| F-51 | Tap version. | Changelog opens listing 0.22 down to 0.1 with changes, in French or English according to app language. |
+| F-63d | Delete model or start offline, then look at the drawing area. | Shows "The handwriting model was deleted / is unavailable" and an underlined "Download model" link; Space/Clear buttons are hidden. Tapping the link restarts preparation/download and recognition works again. |
 | F-80 | Open the app. | The divider between results and the drawing area is a 4 dp orange gradient band (icon background colours). |
 | F-79 | Draw the stem of a "B", lift, put the finger down for the first bowl and hold longer than the pause before moving. | Search does not fire while the finger is down; it waits for release and recognises both strokes together. |
 | F-75 | Open "Exclusion list" with an excluded contact, app and setting. | Each row shows its category under the label: Contact, App or Setting. |

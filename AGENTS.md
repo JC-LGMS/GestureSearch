@@ -107,7 +107,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   `matchedRanges` pour la mise en gras des résultats (accents/ponctuation compris).
 - Modèle ML Kit téléchargé à la demande (`RemoteModelManager`) ; taille du dossier mesurée
   dans `files/mlkit_digital_ink_recognition` ; bouton Télécharger affiché seulement si le
-  modèle n'est pas prêt, Supprimer sinon.
+  modèle n'est pas prêt, Supprimer sinon. Modèle `Failed` ou `Deleted` : la zone de dessin
+  affiche le message et un lien souligné « Télécharger le modèle » qui appelle `downloadModel()`
+  (Espace/Effacer masqués tant que le modèle n'est pas prêt).
 - Apprentissage : `LearningStore` mémorise les corrections `top>choisi` (chaînes possibles
   de plusieurs lettres) ; les candidats corrigés remontent à score égal.
 

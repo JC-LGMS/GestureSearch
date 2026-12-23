@@ -17,7 +17,10 @@
     <string name="help_body">• Draw letters with your finger in the bottom area.\n• Without pausing between letters, the word is recognised as a whole; a pause separates two pieces of text.\n• Swipe left to erase the last letter, up for a space.\n• Results appear at the top: tap to open or call, long-press to give an alias.\n• Similar letters and digits are equivalent (O/0, i/l/1, S/5, B/8, Z/2, G/Q/6/9).\n• The gear opens settings: pause, categories, stroke width, theme, languages, offline model, backup and restore.\n• No data leaves the device: recognition, aliases and history stay local; the network is only used to download the handwriting model.</string>
     <string name="demo_error">Model unavailable (check your connection)</string>
     <string name="demo_clear">Clear</string>
-    <string name="status_model_deleted">Model deleted — download it from settings</string>
+    <string name="status_model_deleted">Model deleted</string>
+    <string name="model_deleted_draw_message">The handwriting model was deleted.</string>
+    <string name="model_unavailable_draw_message">The handwriting model is unavailable (check your connection).</string>
+    <string name="model_download_link">Download model</string>
     <string name="search_draw_hint">Draw letters here (swipe ← to correct, ↑ for a space)</string>
     <string name="search_no_result">No results</string>
     <string name="action_space">Space</string>
