@@ -34,7 +34,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 ### Actions
 - Un appui sur un contact avec un seul numéro appelle directement (permission téléphone demandée au premier appel, repli vers le clavier téléphonique si refusée).
 - Contact avec plusieurs numéros : le choix affiche le libellé Android de chaque numéro (Mobile, Travail…) et permet d'appeler le numéro choisi.
-- Boutons « Appeler » et « Message » sur la ligne d'un contact ; le message propose le SMS et, si elles sont installées, WhatsApp, Signal, Telegram et Snapchat (conversation par numéro pour WhatsApp, Signal et Telegram ; ouverture de l'appli pour Snapchat).
+- Boutons « Appeler » et « Message » sur la ligne d'un contact ; le message propose le SMS et, si elles sont installées, WhatsApp, Signal, Telegram et Snapchat (conversation par numéro pour WhatsApp, Signal et Telegram ; Snapchat ouvre l'appli après copie du numéro, avec message si la conversation par deep link est indisponible).
 - Un appui sur une appli l'ouvre ; un appui sur un réglage ouvre l'écran Android correspondant.
 
 ### Accès
@@ -43,7 +43,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 - Rôle d'assistant par défaut (bouton dans les réglages, Android 10+, si disponible).
 
 ### Réglages & vie privée
-- Réglages : pause, catégories de recherche en premier, épaisseur du trait, thème clair / sombre / système, langue d'écriture avec langue réellement utilisée par le modèle (ex. « Modèle utilisé : Français (fr-FR) »), gestion du modèle hors ligne, ascenseur visuel ; persistés localement et sauvegardés/restaurés uniquement par la sauvegarde manuelle (sauvegarde Android automatique désactivée).
+- Réglages : pause, catégories de recherche en premier, épaisseur du trait, thème clair / sombre / système, langue d'écriture avec langue réellement utilisée par le modèle (ex. « Modèle utilisé : Français (fr-FR) »), gestion du modèle hors ligne, ascenseur visuel ; persistés localement et sauvegardés/restaurés uniquement par la sauvegarde manuelle (sauvegarde cloud automatique désactivée, transfert appareil-à-appareil autorisé).
 - Le bouton d'ouverture des réglages est une icône d'engrenage en haut à droite.
 - Sauvegarde / restauration manuelle complète (réglages, alias, historique d'usage, apprentissage, exclusions) dans un fichier texte via le sélecteur de fichiers Android, rétrocompatible avec les anciennes sauvegardes.
 - Version affichée dans les réglages ; un appui ouvre le changelog par version.
@@ -60,7 +60,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 
 - Apprentissage de l'écriture : appuyer sur un autre candidat que le meilleur corrige le glyphe et mémorise la correction ; le candidat corrigé remonte aux reconnaissances suivantes ; rechoisir le meilleur candidat ML Kit efface la correction.
 - Épaisseur du trait réglable (2 à 14 dp, pas de 0,5 dp).
-- Gestion du modèle hors ligne : taille du dossier ML Kit affichée, suppression du modèle, retéléchargement (bouton Télécharger masqué quand le modèle est prêt).
+- Gestion du modèle hors ligne : taille totale des modèles hors ligne affichée, suppression du modèle courant, retéléchargement (bouton Télécharger masqué quand le modèle est prêt).
 - Alias par contact, appli ou réglage (appui long sur un résultat) ; l'alias est cherché comme le nom.
 - Interface multilingue français / anglais (suit la langue du système ou le réglage « Langue de l'application », `values-en`).
 - Widget unique redimensionnable de 1×1 à 2×1 horizontalement, fond dégradé orange de l'icône.

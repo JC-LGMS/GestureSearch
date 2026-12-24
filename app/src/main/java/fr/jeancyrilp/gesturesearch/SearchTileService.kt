@@ -7,10 +7,8 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.TileService
-import androidx.annotation.RequiresApi
 
 /** Tuile Réglages rapides : ouvre la recherche au doigt. */
-@RequiresApi(Build.VERSION_CODES.N)
 class SearchTileService : TileService() {
     @SuppressLint("StartActivityAndCollapseDeprecated")
     @Suppress("DEPRECATION")

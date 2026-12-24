@@ -38,7 +38,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   (`-port 5556`, headless). Installer : `:app:installDebug` ou `adb install -r`.
 - Tests unitaires JVM : `GlyphSegmenterTest`, `GestureClassifierTest`, `SearchEngineTest`
   (dont `matchedRanges`), `SettingsBackupTest`, `ModelManagerTest`, `ChangelogTest`.
-  Pas de tests instrumentés automatisés à ce jour (voir `TESTS.md` / `TESTS.en.md`).
+  Test instrumenté `SmokeTest` (démarrage de `MainActivity`) via `:app:connectedDebugAndroidTest` ;
+  pas de tests UI Compose automatisés (voir `TESTS.md` / `TESTS.en.md`).
 - Lint : pas de `disable` propre à PressIA ici ; le projet passe `lintDebug` sans erreur.
   Les dialogues Compose ont leur propre contexte : utiliser `LocalizedAlertDialog`, pas
   `AlertDialog`, sinon les libellés restent dans la langue du système au lieu de la langue
@@ -124,9 +125,11 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   garde le meilleur candidat ML Kit d'origine et rechoisir ce candidat efface la correction.
 - Contacts : chaque numéro porte le libellé Android (`Phone.getTypeLabel`) ; les applis de messagerie
   sont détectées par paquet (déclarer chaque `<package>` dans `<queries>` du manifeste) et
-  ouvertes par deep link avec le numéro en E.164 (`wa.me`, `sgnl://signal.me`, `tg://resolve`),
-  Snapchat n'ayant pas de lien par numéro (ouverture de l'appli). La liste des numéros est
-  affichée avec libellé dès qu'un contact en a plusieurs ou dans le choix du numéro.
+  ouvertes par deep link avec le numéro normalisé du contact en priorité (sinon E.164 via pays
+  SIM/réseau puis locale) (`wa.me`, `sgnl://signal.me`, `tg://resolve`). Snapchat n'a pas de
+  lien par numéro : le numéro est copié dans le presse-papiers avant d'ouvrir l'appli, et un
+  repli sur l'accueil affiche un toast. La liste des numéros est affichée avec libellé dès
+  qu'un contact en a plusieurs ou dans le choix du numéro.
 - Permissions contacts : demande automatique au plus une fois (`contacts_permission_asked`),
   à nouveau sur activation explicite du switch ; listes contacts/applis rechargées sur `ON_RESUME`.
   Reconnaissances suivies par id de glyphe et annulées/ignorées si le glyphe a disparu.
@@ -144,7 +147,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   historique d'usage, apprentissage, exclusions). Format texte `clé=valeur` avec en-tête
   `# parts=...` ; conserver la lecture des anciennes sauvegardes sans en-tête
   (`SettingsBackupTest`). La restauration n'applique que l'intersection fichier × choix.
-  `allowBackup=false` : pas de sauvegarde cloud automatique ; lecture bornée
+  `allowBackup=false` + `dataExtractionRules` (exclusion totale `<cloud-backup>`, `<device-transfer>`
+  inclut tout pour autoriser le transfert appareil-à-appareil) + `backup_rules.xml` (`fullBackupContent`) ; lecture bornée
   (`readBackupText`, 1 M caractères) hors thread principal, parties choisies en
   `rememberSaveable`, `language_tag` validé contre `WRITING_LANGUAGE_TAGS`.
 - « Effacer l'historique d'usage » demande une confirmation.
@@ -175,7 +179,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
 ## Limites connues / à ne pas « corriger » sans demande
 
-- Pas de tests instrumentés ; vérifications manuelles sur `Pixel_10` (captures + adb).
+- Smoke test instrumenté `SmokeTest` (démarrage) ; vérifications manuelles sur `Pixel_10` (captures + adb) ; pas de tests UI Compose automatisés.
 - `P2` (voir `FEATURES.md`) : IME manuscrit, lanceur/assistant en surimpression, défilement
   au doigt pendant le dessin, exclusion avancée par profils, annonces TalkBack.
 - Release R8 non testée sur appareil faute de place/installation séparée (signature

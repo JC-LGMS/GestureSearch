@@ -42,7 +42,7 @@ data class AppBackup(
     val parts: Set<BackupPart> = BackupPart.entries.toSet(),
 )
 
-/** Paramètres persistés dans les SharedPreferences (sauvegardés/restaurés via la sauvegarde Android). */
+/** Paramètres persistés dans les SharedPreferences (sauvegarde cloud désactivée, transfert appareil-à-appareil autorisé). */
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 

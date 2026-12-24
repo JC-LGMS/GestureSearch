@@ -35,7 +35,7 @@ Everything happens on the device; no account, no ads.
 ### Actions
 - Tap a contact with one number calls directly (phone permission asked on first call, fallback to dialer if denied).
 - Contact with several numbers: the chooser shows the Android label of each number (Mobile, Work…) and lets you call the chosen number.
-- "Call" and "Message" buttons on a contact row; Message offers SMS and, when installed, WhatsApp, Signal, Telegram and Snapchat (chat by number for WhatsApp, Signal and Telegram; opens the app for Snapchat).
+- "Call" and "Message" buttons on a contact row; Message offers SMS and, when installed, WhatsApp, Signal, Telegram and Snapchat (chat by number for WhatsApp, Signal and Telegram; Snapchat opens the app after copying the number, with a message when chat deep link is unavailable).
 - Tap an app to open it; tap a setting to open the matching Android screen.
 
 ### Access
@@ -45,7 +45,7 @@ Everything happens on the device; no account, no ads.
 - Help icon next to the gear explaining how the app works.
 
 ### Settings & privacy
-- Settings: pause, search categories first, stroke width, light / dark / system theme, visual bordered dropdown selects for app language (system/French/English) and handwriting language, active model language, offline model management, visible scrollbar, light separators between blocks; persisted locally and backed up/restored only by the manual backup (automatic Android backup disabled).
+- Settings: pause, search categories first, stroke width, light / dark / system theme, visual bordered dropdown selects for app language (system/French/English) and handwriting language, active model language, offline model management, visible scrollbar, light separators between blocks; persisted locally and backed up/restored only by the manual backup (automatic cloud backup disabled, device-to-device transfer allowed).
 - Settings button is a gear icon at top right; help icon next to it.
 - Manual full backup / restore (settings, aliases, usage history, learning, exclusions) to a text file via Android file picker, backward compatible with older backups. Tapping Back up or Restore opens a choice dialog with checkboxes for the items to include/restore.
 - "Alias list" and "Exclusion list" at top of settings, each opening its dialog on tap: view, edit or delete aliases; restore excluded items.
@@ -60,7 +60,7 @@ Everything happens on the device; no account, no ads.
 
 - Handwriting learning: tapping another candidate than the best corrects the glyph and remembers it; the corrected candidate rises in later recognitions; tapping the best ML Kit candidate again clears the correction.
 - Adjustable stroke width (2 to 14 dp, 0.5 dp steps), thin sliders for pause and stroke width.
-- Offline model management: ML Kit folder size displayed, model deletion, re-download.
+- Offline model management: total offline models size displayed, current model deletion, re-download.
 - Aliases per contact, app or setting (long-press a result) and alias list in settings; alias searched like the name.
 - Bilingual French / English UI (system language or app language setting, `values-en`).
 - Single widget resizable from 1×1 to 2×1 horizontally, orange gradient background matching the icon.

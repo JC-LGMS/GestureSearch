@@ -3,10 +3,13 @@
 package fr.jeancyrilp.gesturesearch
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.LruCache
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -97,9 +100,11 @@ import fr.jeancyrilp.gesturesearch.recognition.classifyGesture
 import fr.jeancyrilp.gesturesearch.recognition.deleteOfflineModel
 import fr.jeancyrilp.gesturesearch.search.AliasEntry
 import fr.jeancyrilp.gesturesearch.search.AliasStore
+import fr.jeancyrilp.gesturesearch.search.ContactNumber
 import fr.jeancyrilp.gesturesearch.search.ExclusionStore
 import fr.jeancyrilp.gesturesearch.search.LearningStore
 import fr.jeancyrilp.gesturesearch.search.MessagingApp
+import fr.jeancyrilp.gesturesearch.search.MessagingOpenResult
 import fr.jeancyrilp.gesturesearch.search.QueryGlyph
 import fr.jeancyrilp.gesturesearch.search.SearchEngine
 import fr.jeancyrilp.gesturesearch.search.SearchItem
@@ -117,6 +122,7 @@ import fr.jeancyrilp.gesturesearch.search.openMessagingApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -157,6 +163,7 @@ fun SearchScreen(
     val aliasStore = remember { AliasStore(context) }
     val learningStore = remember { LearningStore(context) }
     val exclusionStore = remember { ExclusionStore(context) }
+    val iconCache = remember { LruCache<String, ImageBitmap>(64) }
 
     var modelState by remember { mutableStateOf(ModelState.Preparing) }
     var deletedLanguage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -311,9 +318,21 @@ fun SearchScreen(
         if (mode == ContactMode.Call) callNumber(number) else smsNumber(number)
     }
 
-    fun openMessaging(contact: SearchItem.Contact, app: MessagingApp, number: String) {
+    fun openMessaging(contact: SearchItem.Contact, app: MessagingApp, number: ContactNumber) {
         recordUse(contact.id)
-        if (!openMessagingApp(context, app, number)) toast(context, R.string.error_open)
+        val copied = app == MessagingApp.Snapchat && runCatching {
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(ClipData.newPlainText("phone", number.number))
+            clipboard != null
+        }.getOrDefault(false)
+        when (openMessagingApp(context, app, number)) {
+            MessagingOpenResult.ChatOpened -> Unit
+            MessagingOpenResult.AppOpened -> toast(
+                context,
+                if (copied) R.string.messaging_snapchat_copied else R.string.messaging_app_opened,
+            )
+            MessagingOpenResult.Failed -> toast(context, R.string.error_open)
+        }
     }
 
     fun openContact(contact: SearchItem.Contact, mode: ContactMode) {
@@ -468,14 +487,27 @@ fun SearchScreen(
     }
     var results by remember { mutableStateOf(emptyList<SearchItem>()) }
     LaunchedEffect(allItems, queryGlyphs, usageVersion, aliasVersion, excludeVersion) {
+        delay(40)
         results = withContext(Dispatchers.Default) {
             SearchEngine.search(
                 items = allItems.filter { !exclusionStore.isExcluded(it.id) },
                 glyphs = queryGlyphs,
                 usageCount = usageStore::count,
                 aliasOf = aliasStore::get,
+                isCancelled = { !isActive },
             )
         }
+    }
+    val aliasEntries = remember(allItems, aliasVersion) {
+        val labels = allItems.associate { it.id to it.label }
+        aliasStore.all().map { (id, alias) ->
+            AliasEntry(id = id, label = labels[id] ?: id, alias = alias)
+        }
+    }
+    val exclusionEntries = remember(excludeVersion) {
+        exclusionStore.all().entries
+            .sortedBy { it.value.lowercase() }
+            .map { it.key to it.value }
     }
 
     val status = when (modelState) {
@@ -547,6 +579,7 @@ fun SearchScreen(
                         onLongClick = { aliasItem = item },
                         onCall = { openContact(it, ContactMode.Call) },
                         onMessage = { openContact(it, ContactMode.Message) },
+                        iconCache = iconCache,
                     )
                 }
             }
@@ -707,20 +740,12 @@ fun SearchScreen(
                 usageStore.clear()
                 usageVersion++
             },
-            aliases = aliasStore.all().map { (id, alias) ->
-                AliasEntry(
-                    id = id,
-                    label = allItems.firstOrNull { it.id == id }?.label ?: id,
-                    alias = alias,
-                )
-            },
+            aliases = aliasEntries,
             onSetAlias = { id, alias ->
                 aliasStore.set(id, alias)
                 aliasVersion++
             },
-            exclusions = exclusionStore.all().entries
-                .sortedBy { it.value.lowercase() }
-                .map { it.key to it.value },
+            exclusions = exclusionEntries,
             onRestoreExclusion = { id ->
                 exclusionStore.restore(id)
                 excludeVersion++
@@ -831,7 +856,7 @@ fun SearchScreen(
                                     for (app in messagingApps) {
                                         TextButton(onClick = {
                                             contactChoice = null
-                                            openMessaging(choice.contact, app, number.number)
+                                            openMessaging(choice.contact, app, number)
                                         }) {
                                             Text(app.displayName)
                                         }
@@ -883,22 +908,38 @@ private fun searchTitle(contacts: Boolean, apps: Boolean, settings: Boolean): St
 }
 
 @Composable
-private fun ResultLeadingIcon(item: SearchItem, modifier: Modifier = Modifier) {
+private fun ResultLeadingIcon(
+    item: SearchItem,
+    iconCache: LruCache<String, ImageBitmap>,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
+    val iconSizePx = with(LocalDensity.current) { 32.dp.roundToPx() }
     when (item) {
         is SearchItem.Contact -> {
-            val photo = produceState<ImageBitmap?>(initialValue = null, key1 = item.photoUri) {
-                value = if (item.photoUri.isNullOrBlank()) {
-                    null
-                } else {
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                            context.contentResolver.openInputStream(Uri.parse(item.photoUri))?.use { stream ->
-                                BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                            }
-                        }.getOrNull()
-                    }
+            val photoKey = item.photoUri?.takeIf { it.isNotBlank() }?.let { "contact:$it" }
+            val photo = produceState<ImageBitmap?>(
+                initialValue = photoKey?.let(iconCache::get),
+                key1 = photoKey,
+            ) {
+                if (photoKey == null) {
+                    value = null
+                    return@produceState
                 }
+                val cached = iconCache.get(photoKey)
+                if (cached != null) {
+                    value = cached
+                    return@produceState
+                }
+                val loaded = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(Uri.parse(item.photoUri))?.use { stream ->
+                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                        }
+                    }.getOrNull()
+                }
+                if (loaded != null) iconCache.put(photoKey, loaded)
+                value = loaded
             }.value
             Box(
                 modifier = modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
@@ -921,13 +962,24 @@ private fun ResultLeadingIcon(item: SearchItem, modifier: Modifier = Modifier) {
             }
         }
         is SearchItem.App -> {
-            val icon = produceState<ImageBitmap?>(initialValue = null, key1 = item.packageName) {
-                value = withContext(Dispatchers.IO) {
+            val iconKey = "app:${item.packageName}"
+            val icon = produceState<ImageBitmap?>(
+                initialValue = iconCache.get(iconKey),
+                key1 = item.packageName,
+            ) {
+                val cached = iconCache.get(iconKey)
+                if (cached != null) {
+                    value = cached
+                    return@produceState
+                }
+                val loaded = withContext(Dispatchers.IO) {
                     runCatching {
                         context.packageManager.getApplicationIcon(item.packageName)
-                            .toBitmap().asImageBitmap()
+                            .toBitmap(iconSizePx, iconSizePx).asImageBitmap()
                     }.getOrNull()
                 }
+                if (loaded != null) iconCache.put(iconKey, loaded)
+                value = loaded
             }.value
             Box(modifier = modifier, contentAlignment = Alignment.Center) {
                 if (icon != null) {
@@ -982,6 +1034,7 @@ private fun ResultRow(
     onLongClick: () -> Unit,
     onCall: (SearchItem.Contact) -> Unit,
     onMessage: (SearchItem.Contact) -> Unit,
+    iconCache: LruCache<String, ImageBitmap>,
 ) {
     Row(
         modifier = Modifier
@@ -990,7 +1043,7 @@ private fun ResultRow(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ResultLeadingIcon(item = item, modifier = Modifier.size(32.dp))
+        ResultLeadingIcon(item = item, iconCache = iconCache, modifier = Modifier.size(32.dp))
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(

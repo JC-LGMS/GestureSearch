@@ -181,11 +181,38 @@ class SearchEngineTest {
 
     @Test
     fun `un numero de contact affiche son libelle si demande`() {
-        val mobile = ContactNumber("0612345678", "Mobile")
+        val mobile = ContactNumber("0612345678", "Mobile", "+33612345678")
         val sansLibelle = ContactNumber("0123456789")
         assertEquals("Mobile · 0612345678", mobile.display(includeLabel = true))
         assertEquals("0612345678", mobile.display(includeLabel = false))
         assertEquals("0123456789", sansLibelle.display(includeLabel = true))
+    }
+
+    @Test
+    fun `construit les uri de messagerie et utilise le numero normalise`() {
+        assertEquals("https://wa.me/33612345678", messagingUri(MessagingApp.WhatsApp, "33612345678"))
+        assertEquals("sgnl://signal.me/#p/+33612345678", messagingUri(MessagingApp.Signal, "33612345678"))
+        assertEquals("tg://resolve?phone=33612345678", messagingUri(MessagingApp.Telegram, "33612345678"))
+        assertNull(messagingUri(MessagingApp.Snapchat, "33612345678"))
+        val number = ContactNumber("06 12 34 56 78", "Mobile", "+33 6 12 34 56 78")
+        assertEquals("33612345678", contactMessagingDigits(number, "US"))
+    }
+
+    @Test
+    fun `une recherche annulee rend une liste vide et s arrete tot`() {
+        var checks = 0
+        val items = (1..20).map { contact("$it", "Marc $it") }
+        val results = SearchEngine.search(
+            items = items,
+            glyphs = listOf(glyph('m')),
+            usageCount = { 0 },
+            isCancelled = {
+                checks++
+                checks > 1
+            },
+        )
+        assertEquals(emptyList<SearchItem>(), results)
+        assertEquals(2, checks)
     }
 
     @Test

@@ -3,10 +3,17 @@
 package fr.jeancyrilp.gesturesearch.search
 
 /** Un numéro de contact avec le libellé Android de son type (« Mobile », « Travail »...). */
-data class ContactNumber(val number: String, val label: String = "") {
+data class ContactNumber(
+    val number: String,
+    val label: String = "",
+    val normalizedNumber: String = "",
+) {
     fun display(includeLabel: Boolean): String =
         if (includeLabel && label.isNotBlank()) "$label · $number" else number
 }
+
+/** Résultat de l'ouverture d'une conversation dans une appli de messagerie. */
+enum class MessagingOpenResult { ChatOpened, AppOpened, Failed }
 
 /** Applications de messagerie reconnues pour envoyer un message à un numéro. */
 enum class MessagingApp(val packageName: String, val displayName: String) {

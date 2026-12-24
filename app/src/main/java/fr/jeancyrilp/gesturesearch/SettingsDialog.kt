@@ -44,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,19 +53,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import fr.jeancyrilp.gesturesearch.recognition.formatModelSize
 import fr.jeancyrilp.gesturesearch.recognition.offlineModelSizeBytes
@@ -72,7 +74,6 @@ import fr.jeancyrilp.gesturesearch.search.AliasEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 private enum class BackupAction { Export, Import }
 
@@ -244,7 +245,9 @@ fun SettingsDialog(
         }
     }
 
-    val modelSize = remember(modelEpoch) { offlineModelSizeBytes(context) }
+    val modelSize by produceState<Long?>(initialValue = null, key1 = modelEpoch) {
+        value = withContext(Dispatchers.IO) { offlineModelSizeBytes(context) }
+    }
     val effectiveModelTag = remember(settings.languageTag, settings.appLanguageTag) {
         effectiveModelLanguageTag(settings)
     }
@@ -525,20 +528,24 @@ fun SettingsDialog(
                     SettingsSeparator()
 
                     Text(stringResource(R.string.settings_model_title))
+                    val modelSizeBytes = modelSize
                     Text(
                         when {
-                            modelReady -> stringResource(
+                            !modelReady && modelPreparing ->
+                                stringResource(R.string.settings_model_preparing)
+                            !modelReady -> stringResource(R.string.settings_model_none)
+                            modelSizeBytes == null ->
+                                stringResource(R.string.settings_model_size_loading)
+                            else -> stringResource(
                                 R.string.settings_model_size,
                                 formatModelSize(
-                                    modelSize,
+                                    modelSizeBytes,
                                     LocalConfiguration.current.locales[0],
                                     stringResource(R.string.model_unit_mb),
                                     stringResource(R.string.model_unit_kb),
                                     stringResource(R.string.model_unit_byte),
                                 ),
                             )
-                            modelPreparing -> stringResource(R.string.settings_model_preparing)
-                            else -> stringResource(R.string.settings_model_none)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -657,32 +664,35 @@ private fun ThinSlider(
 
 @Composable
 private fun BoxScope.VerticalScrollbar(scrollState: ScrollState, viewportHeightPx: Int) {
-    if (scrollState.maxValue <= 0 || viewportHeightPx <= 0) return
-    val density = LocalDensity.current
-    val thumbHeightPx = (
-        viewportHeightPx.toFloat() * viewportHeightPx /
-            (viewportHeightPx.toFloat() + scrollState.maxValue)
-        ).coerceAtLeast(with(density) { 24.dp.toPx() })
-    val maxOffsetPx = (viewportHeightPx - thumbHeightPx).coerceAtLeast(0f)
-    val offsetPx = maxOffsetPx * scrollState.value / scrollState.maxValue
+    if (viewportHeightPx <= 0) return
+    val trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)
+    val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
     Box(
         modifier = Modifier
             .align(Alignment.CenterEnd)
             .offset(x = 22.dp)
             .width(4.dp)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(2.dp))
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset { IntOffset(0, offsetPx.roundToInt()) }
-                .height(with(density) { thumbHeightPx.toDp() })
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)),
-        )
-    }
+            .drawBehind {
+                val maxValue = scrollState.maxValue
+                if (maxValue <= 0) return@drawBehind
+                val minThumbPx = 24.dp.toPx()
+                val thumbHeight = (
+                    viewportHeightPx.toFloat() * viewportHeightPx /
+                        (viewportHeightPx.toFloat() + maxValue)
+                    ).coerceAtLeast(minThumbPx).coerceAtMost(size.height)
+                val maxOffset = (size.height - thumbHeight).coerceAtLeast(0f)
+                val offset = maxOffset * scrollState.value / maxValue
+                val radius = CornerRadius(2.dp.toPx())
+                drawRoundRect(color = trackColor, size = size, cornerRadius = radius)
+                drawRoundRect(
+                    color = thumbColor,
+                    topLeft = Offset(0f, offset),
+                    size = Size(size.width, thumbHeight),
+                    cornerRadius = radius,
+                )
+            },
+    )
 }
 
 @Composable

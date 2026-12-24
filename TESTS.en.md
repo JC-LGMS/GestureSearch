@@ -8,10 +8,16 @@
 |-------|----------------|
 | `GlyphSegmenterTest` | Grouping close strokes, closing a glyph after a pause, exact pause bound, draining with `take()`. |
 | `GestureClassifierTest` | Left swipe (delete), up swipe (space); right swipe and horizontal left→right stroke kept as glyph; down swipe, short, curved or slow stroke kept as glyph. |
-| `SearchEngineTest` | Case/accent/punctuation normalisation, multiple glyph interpretations, prefix > word start > contains, frequency then alphabetical, space-separated words, empty query, unknown glyph, result limit, ML Kit candidate extraction (letters and letter groups), contact number label display, multiple letters without pause as one string, alias search, learning promotes corrected candidate (letter or word) while keeping the original top ML Kit candidate, long ambiguous query without combinatorial blow-up, handwriting confusions O↔0, I↔L↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9, bold highlight ranges (accents, confusions, letter groups, punctuation). |
+| `SearchEngineTest` | Case/accent/punctuation normalisation, multiple glyph interpretations, prefix > word start > contains, frequency then alphabetical, space-separated words, empty query, unknown glyph, result limit, ML Kit candidate extraction (letters and letter groups), contact number label display, messaging URI construction and normalised number priority, cancelled search stopping early, multiple letters without pause as one string, alias search, learning promotes corrected candidate (letter or word) while keeping the original top ML Kit candidate, long ambiguous query without combinatorial blow-up, handwriting confusions O↔0, I↔L↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9, bold highlight ranges (accents, confusions, letter groups, punctuation). |
 | `SettingsBackupTest` | Pause 10 ms steps and 200-1500 ms bounds, stroke width 0.5 dp step, full settings round-trip, partial backup/restore by parts (settings, aliases, usage, learning, exclusions), backward compatible old backup, whitespace/comments tolerance, bounded file reading, rejection of incomplete, out-of-range, invalid boolean/theme/unsupported writing language/app-language/part/usage/learning/exclusion entries. |
 | `ModelManagerTest` | Human-readable model sizes with locale and units (Mo/Ko/o, MB/KB/B). |
 | `ChangelogTest` | Reading `## x.y` versions and `- ...` lines, ignoring text outside versions. |
+
+### Instrumented test
+
+`SmokeTest` (`androidTest`) launches `MainActivity` with `ActivityScenario` and checks it does not finish immediately.
+
+Command: `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (device or emulator connected).
 
 Command:
 
@@ -32,8 +38,8 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 | Signatures | `apksigner verify --print-certs`: debug signed with `CN=Android Debug` (local debug key), release signed with the release key `CN=Jean-Cyril Poiraud, OU=Gesture Search` (`gesturesearch-release.keystore` + `keystore.properties`, git-ignored); different digests. Missing `keystore.properties` makes `packageRelease` fail explicitly. |
 | Automatic version | `version.properties` (`versionCode`, `versionName`, `sourceHash`): hash of `app/src/main` + `app/build.gradle.kts` changes → minor version + `versionCode` incremented once per evolution (like PressIA), kept while the increment is uncommitted; commit the file with the evolution. |
 | Lint | `.\gradlew.bat :app:lintDebug --console=plain` → no blocking error. |
-| Manifest | Only `READ_CONTACTS` and `CALL_PHONE`; `LAUNCHER`/`tel`/`smsto` queries; assistant activity, tile service, single resizable widget provider. |
-| Compatibility | minSdk 26, targetSdk 37, API calls guarded (`RoleManager` 29+, tile PendingIntent 34+). |
+| Manifest | Only `READ_CONTACTS` and `CALL_PHONE`; `LAUNCHER`/`tel`/`smsto` and messaging package queries; `allowBackup=false` + `dataExtractionRules` (cloud excluded, device-to-device transfer allowed) + `fullBackupContent` (`backup_rules.xml` excluding all); assistant activity, tile service, single resizable widget provider. |
+| Compatibility | minSdk 26, targetSdk 37, API calls guarded (`RoleManager` 29+, `ACTION_DATA_USAGE_SETTINGS` 28+, tile PendingIntent 34+). |
 
 ### Device / emulator technical checks
 
@@ -105,9 +111,9 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 |----|-------|----------|
 | F-31 | Tap a single-number contact without phone permission. | Permission asked; if denied dialer opens with number. |
 | F-32 | With permission, tap single-number contact. | Call starts directly. |
-| F-33 | Tap multi-number contact. | Number chooser (call or SMS), then action. |
+| F-33 | Tap multi-number contact. | Number chooser with Android label (Mobile, Work…), then call; Message lists each number with label and offers SMS and installed apps. |
 | F-33b | Tap header buttons. | Gear opens settings; help icon opens explanation dialog. |
-| F-34/35/36 | Tap SMS / app / setting. | SMS app, app, matching Android settings open. |
+| F-34/35/36 | Tap Message / app / setting. | SMS app, app, matching Android settings open (Message lists installed messaging apps when present; Snapchat copies the number and toasts). |
 | F-37 | Deny contacts permission at first launch. | No contacts shown, apps/settings work, no crash. |
 | F-65 | Long-press a result, set alias, save. | Alias appears under name, searchable by alias, kept after restart. |
 | F-66 | Long-press item with alias, remove alias. | Alias gone, no longer found by alias. |
@@ -163,6 +169,6 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 ## Not covered today
 
-- No instrumented or automated Compose UI tests (manual scenarios above).
+- No automated Compose UI tests (manual scenarios above); an instrumented smoke test only checks startup.
 - No real-instrument recognition test (quality depends on handwriting and ML Kit model).
 - P2 not implemented (see `FEATURES.md`): IME, launcher, finger scrolling while drawing, advanced contact profiles, accessibility.

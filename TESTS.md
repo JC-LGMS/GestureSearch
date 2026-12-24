@@ -8,10 +8,16 @@
 |--------|--------------------|
 | `GlyphSegmenterTest` | Regroupement des traits rapprochés, fermeture du glyphe après une pause, borne exacte de la pause, vidage par `take()`. |
 | `GestureClassifierTest` | Glissements gauche (effacer) et haut (espace) ; glissement droite et tracé horizontal gauche → droite laissés en lettre ; glissement bas, trait court, courbe ou lent laissé en lettre. |
-| `SearchEngineTest` | Normalisation casse/accents/ponctuation, interprétations multiples d'un glyphe, préfixe > début de mot > présence, fréquence puis alphabétique, mots séparés par espace, requête vide, glyphe inconnu, limite de résultats, extraction des candidats ML Kit (lettres et groupes de lettres), affichage du libellé des numéros de contact, plusieurs lettres sans pause reconnues comme une chaîne, recherche par alias, apprentissage qui remonte le candidat corrigé (lettre ou mot) en conservant le meilleur candidat ML Kit d'origine, requête longue ambiguë sans explosion combinatoire, confusions manuscrites O↔0, I↔L↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9, plages de mise en gras (accents, confusions, groupes de lettres, ponctuation). |
+| `SearchEngineTest` | Normalisation casse/accents/ponctuation, interprétations multiples d'un glyphe, préfixe > début de mot > présence, fréquence puis alphabétique, mots séparés par espace, requête vide, glyphe inconnu, limite de résultats, extraction des candidats ML Kit (lettres et groupes de lettres), affichage du libellé des numéros de contact, construction des URI de messagerie et priorité au numéro normalisé, recherche annulée qui s'arrête tôt, plusieurs lettres sans pause reconnues comme une chaîne, recherche par alias, apprentissage qui remonte le candidat corrigé (lettre ou mot) en conservant le meilleur candidat ML Kit d'origine, requête longue ambiguë sans explosion combinatoire, confusions manuscrites O↔0, I↔L↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9, plages de mise en gras (accents, confusions, groupes de lettres, ponctuation). |
 | `SettingsBackupTest` | Pas de 10 ms et bornes 200-1500 ms, pas de 0,5 dp pour l'épaisseur, aller-retour complet, sauvegarde/restauration partielles par éléments (réglages, alias, usage, apprentissage, exclusions), compatibilité ancienne sauvegarde, tolérance espaces/commentaires, lecture bornée du fichier, rejet d'un fichier incomplet, hors plage, booléen, thème, langue d'écriture non supportée, langue d'application, partie, entrée d'usage/apprentissage/exclusion invalide. |
 | `ModelManagerTest` | Formatage lisible des tailles de modèle selon la locale et les unités (Mo/Ko/o, MB/KB/B). |
 | `ChangelogTest` | Lecture des versions `## x.y` et de leurs lignes `- ...`, ignore le texte hors version. |
+
+### Test instrumenté
+
+`SmokeTest` (`androidTest`) lance `MainActivity` avec `ActivityScenario` et vérifie qu'elle ne se termine pas immédiatement.
+
+Commande : `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (appareil ou émulateur connecté).
 
 Commande :
 
@@ -32,8 +38,8 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 | Signatures | `apksigner verify --print-certs` : debug signé `CN=Android Debug` (clé debug locale), release signé avec la clé release `CN=Jean-Cyril Poiraud, OU=Gesture Search` (`gesturesearch-release.keystore` + `keystore.properties`, ignorés par git) ; empreintes différentes. Sans `keystore.properties`, `packageRelease` échoue explicitement. |
 | Version automatique | `version.properties` (`versionCode`, `versionName`, `sourceHash`) : l'empreinte de `app/src/main` + `app/build.gradle.kts` change → version mineure + `versionCode` incrémentés une fois par évolution (comme PressIA), conservés tant que l'incrément n'est pas commité ; fichier à commiter avec l'évolution. |
 | Lint | `.\gradlew.bat :app:lintDebug --console=plain` → aucune erreur bloquante. |
-| Manifeste | Permissions `READ_CONTACTS` et `CALL_PHONE` uniquement ; requêtes `LAUNCHER`/`tel`/`smsto` ; activité assistant, service tuile, raccourci statique. |
-| Compatibilité | minSdk 26, targetSdk 37, aucun usage d'API hors niveau sans garde (`RoleManager` API 29+, tuile PendingIntent API 34+). |
+| Manifeste | Permissions `READ_CONTACTS` et `CALL_PHONE` uniquement ; requêtes `LAUNCHER`/`tel`/`smsto` et paquets de messagerie ; `allowBackup=false` + `dataExtractionRules` (cloud exclu, transfert appareil-à-appareil autorisé) + `fullBackupContent` (`backup_rules.xml` excluant tout) ; activité assistant, service tuile, raccourci statique. |
+| Compatibilité | minSdk 26, targetSdk 37, aucun usage d'API hors niveau sans garde (`RoleManager` API 29+, `ACTION_DATA_USAGE_SETTINGS` API 28+, tuile PendingIntent API 34+). |
 
 ### Tests techniques sur appareil / émulateur
 
@@ -105,9 +111,9 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 |----|--------|---------|
 | F-31 | Refuser/ne pas avoir la permission téléphone, appuyer sur un contact à un seul numéro. | Demande de permission ; si refusée, le clavier téléphonique s'ouvre avec le numéro. |
 | F-32 | Permission téléphone accordée, appuyer sur un contact à un seul numéro. | L'appel démarre directement. |
-| F-33 | Appuyer sur un contact à plusieurs numéros. | Choix du numéro proposé (appel ou SMS), puis action lancée. |
+| F-33 | Appuyer sur un contact à plusieurs numéros. | Choix du numéro avec libellé Android (Mobile, Travail…), puis appel ; le bouton Message liste chaque numéro avec libellé et propose SMS et les applis installées. |
 | F-33b | Chercher avec le bouton d'en-tête. | C'est une icône d'engrenage (sans texte visible) qui ouvre les réglages ; à côté, une icône d'aide ouvre un écran expliquant le fonctionnement. |
-| F-34 | Appuyer sur « SMS » sur une ligne contact. | L'appli de messagerie s'ouvre vers le numéro. |
+| F-34 | Appuyer sur « Message » sur une ligne contact avec numéro unique. | L'appli de messagerie s'ouvre vers le numéro (ou choix SMS/WhatsApp/Signal/Telegram/Snapchat si des applis sont installées ; Snapchat copie le numéro et un toast signale l'ouverture sans conversation). |
 | F-35 | Appuyer sur une appli dans la liste. | L'appli s'ouvre. |
 | F-36 | Appuyer sur « Wi-Fi » ou « Affichage » dans les réglages. | L'écran Android correspondant s'ouvre. |
 | F-37 | Refuser la permission contacts au premier lancement. | Aucun contact affiché, applis et réglages fonctionnent, pas de crash. |
@@ -167,6 +173,6 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 ## Non couvert aujourd'hui
 
-- Pas de tests instrumentés ni de tests UI Compose automatisés (scénarios manuels ci-dessus).
+- Pas de tests UI Compose automatisés (scénarios manuels ci-dessus) ; un smoke test instrumenté vérifie seulement le démarrage.
 - Pas de test instrument réel de reconnaissance (qualité dépendante de l'écriture et du modèle ML Kit).
 - P2 non implémentés (voir `FEATURES.md`) : IME, lanceur, défilement pendant le dessin, exclusion de contacts, synchronisation serveur, accessibilité.

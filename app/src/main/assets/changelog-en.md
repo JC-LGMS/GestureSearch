@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26
+- Privacy: cloud backup fully excluded on Android 12+ (`dataExtractionRules`), device-to-device transfer deliberately allowed.
+- Messaging: contact's normalised number used first for WhatsApp/Signal/Telegram (fallback SIM/network country then locale); Snapchat copies the number before opening the app; fallback to app home shows a message.
+- Search: debounce and clean cancellation of stale scans, alias labels cached per version, icons/photos kept in a bounded LRU cache with target size.
+- Settings: total offline models size computed off the main thread, scrollbar drawn without recomposing on every pixel, "Data usage" shortcut hidden before Android 9.
+- Cleanup: unused resources and annotation removed, URI/normalisation/cancellation tests and an instrumented smoke test added.
+
 ## 0.25
 - Multi-number contacts: show the Android label of each number (Mobile, Work…) in the list and number chooser.
 - "Message" button: offers SMS and installed apps among WhatsApp, Signal, Telegram and Snapchat, opening a chat by number for WhatsApp, Signal and Telegram (Snapchat opens the app).

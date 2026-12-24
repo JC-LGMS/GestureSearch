@@ -102,12 +102,15 @@ object SearchEngine {
         usageCount: (String) -> Int,
         limit: Int = 40,
         aliasOf: (String) -> String? = { null },
+        isCancelled: () -> Boolean = { false },
     ): List<SearchItem> {
         val tokens = splitTokens(glyphs)
         if (glyphs.isNotEmpty() && tokens.isEmpty()) return emptyList()
-        val ranked = items.mapNotNull { item ->
+        val ranked = mutableListOf<Ranked>()
+        for (item in items) {
+            if (isCancelled()) return emptyList()
             val label = normalizeText(item.label)
-            if (label.isEmpty()) return@mapNotNull null
+            if (label.isEmpty()) continue
             val priority = if (tokens.isEmpty()) {
                 1
             } else {
@@ -115,10 +118,11 @@ object SearchEngine {
                 val aliasPriority = aliasOf(item.id)?.let { alias ->
                     normalizeText(alias).takeIf { it.isNotEmpty() }?.let { matchPriority(tokens, it) }
                 }
-                listOfNotNull(labelPriority, aliasPriority).minOrNull() ?: return@mapNotNull null
+                listOfNotNull(labelPriority, aliasPriority).minOrNull() ?: continue
             }
-            Ranked(item, priority, usageCount(item.id), label)
+            ranked += Ranked(item, priority, usageCount(item.id), label)
         }
+        if (isCancelled()) return emptyList()
         return ranked
             .sortedWith(
                 compareBy<Ranked>({ it.priority }, { -it.uses }, { it.normalizedLabel })
