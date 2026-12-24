@@ -13,11 +13,11 @@
 | `ModelManagerTest` | Human-readable model sizes with locale and units (Mo/Ko/o, MB/KB/B). |
 | `ChangelogTest` | Reading `## x.y` versions and `- ...` lines, ignoring text outside versions. |
 
-### Instrumented test
+### Instrumented tests
 
-`SmokeTest` (`androidTest`) launches `MainActivity` with `ActivityScenario` and checks it does not finish immediately.
+`SmokeTest` launches `MainActivity` with `ActivityScenario` and checks it does not finish immediately. `UiFlowsTest` (Compose UI) checks default onboarding, alias dialog save/exclude, and settings model-preparing state.
 
-Command: `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (device or emulator connected).
+Command: `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (device or emulator connected). Espresso/runner test versions are pinned to recent alphas to stay compatible with API 37 (Espresso 3.5 fails on `InputManager.getInstance`).
 
 Command:
 
@@ -169,6 +169,6 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 ## Not covered today
 
-- No automated Compose UI tests (manual scenarios above); an instrumented smoke test only checks startup.
+- No end-to-end Compose UI tests (drawing/ML Kit, real contacts, SAF, widget/tile, calls); main dialogs and startup are covered by instrumented tests.
 - No real-instrument recognition test (quality depends on handwriting and ML Kit model).
 - P2 not implemented (see `FEATURES.md`): IME, launcher, finger scrolling while drawing, advanced contact profiles, accessibility.

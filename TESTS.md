@@ -13,11 +13,11 @@
 | `ModelManagerTest` | Formatage lisible des tailles de modèle selon la locale et les unités (Mo/Ko/o, MB/KB/B). |
 | `ChangelogTest` | Lecture des versions `## x.y` et de leurs lignes `- ...`, ignore le texte hors version. |
 
-### Test instrumenté
+### Tests instrumentés
 
-`SmokeTest` (`androidTest`) lance `MainActivity` avec `ActivityScenario` et vérifie qu'elle ne se termine pas immédiatement.
+`SmokeTest` lance `MainActivity` avec `ActivityScenario` et vérifie qu'elle ne se termine pas immédiatement. `UiFlowsTest` (Compose UI) vérifie l'onboarding par défaut, l'enregistrement et l'exclusion depuis le dialogue d'alias, et l'état « préparation du modèle » des réglages.
 
-Commande : `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (appareil ou émulateur connecté).
+Commande : `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (appareil ou émulateur connecté). Les versions Espresso/runner de test sont épinglées en alpha récentes pour rester compatibles avec l'API 37 (Espresso 3.5 échoue sur `InputManager.getInstance`).
 
 Commande :
 
@@ -173,6 +173,6 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 ## Non couvert aujourd'hui
 
-- Pas de tests UI Compose automatisés (scénarios manuels ci-dessus) ; un smoke test instrumenté vérifie seulement le démarrage.
+- Pas de tests UI Compose de bout en bout (dessin/ML Kit, contacts réels, SAF, widget/tuile, appels) ; les dialogues principaux et le démarrage sont couverts par les tests instrumentés.
 - Pas de test instrument réel de reconnaissance (qualité dépendante de l'écriture et du modèle ML Kit).
 - P2 non implémentés (voir `FEATURES.md`) : IME, lanceur, défilement pendant le dessin, exclusion de contacts, synchronisation serveur, accessibilité.

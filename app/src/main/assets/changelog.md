@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.28
+- Tests instrumentés automatisés : smoke test de démarrage (`SmokeTest`) et tests Compose UI des dialogues (`UiFlowsTest` : onboarding par défaut, enregistrement/exclusion d'alias, réglages en préparation de modèle), exécutés sur émulateur API 37.
+
 ## 0.27
 - Optimisation de la recherche : libellés normalisés une seule fois au chargement, instantanés des alias/usage/exclusions réutilisés entre requêtes, normalisation ASCII rapide pour la mise en gras.
 

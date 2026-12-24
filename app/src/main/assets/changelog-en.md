@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.28
+- Automated instrumented tests: startup smoke test (`SmokeTest`) and Compose UI dialog tests (`UiFlowsTest`: default onboarding, alias save/exclude, settings model-preparing state), run on an API 37 emulator.
+
 ## 0.27
 - Search optimisation: labels normalised once at load time, alias/usage/exclusion snapshots reused between queries, fast ASCII normalisation for highlighting.
 

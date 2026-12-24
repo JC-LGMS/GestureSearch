@@ -38,8 +38,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   (`-port 5556`, headless). Installer : `:app:installDebug` ou `adb install -r`.
 - Tests unitaires JVM : `GlyphSegmenterTest`, `GestureClassifierTest`, `SearchEngineTest`
   (dont `matchedRanges`), `SettingsBackupTest`, `ModelManagerTest`, `ChangelogTest`.
-  Test instrumenté `SmokeTest` (démarrage de `MainActivity`) via `:app:connectedDebugAndroidTest` ;
-  pas de tests UI Compose automatisés (voir `TESTS.md` / `TESTS.en.md`).
+  Tests instrumentés `SmokeTest` (démarrage) et `UiFlowsTest` (Compose UI : onboarding, alias, réglages en préparation)
+  via `:app:connectedDebugAndroidTest` ; dépendances Espresso/runner épinglées en alpha pour API 37.
+  Pas de tests UI Compose de bout en bout (dessin/contacts/SAF/widget) (voir `TESTS.md` / `TESTS.en.md`).
 - Lint : pas de `disable` propre à PressIA ici ; le projet passe `lintDebug` sans erreur.
   Les dialogues Compose ont leur propre contexte : utiliser `LocalizedAlertDialog`, pas
   `AlertDialog`, sinon les libellés restent dans la langue du système au lieu de la langue
@@ -182,7 +183,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
 ## Limites connues / à ne pas « corriger » sans demande
 
-- Smoke test instrumenté `SmokeTest` (démarrage) ; vérifications manuelles sur `Pixel_10` (captures + adb) ; pas de tests UI Compose automatisés.
+- Tests instrumentés `SmokeTest` + `UiFlowsTest` (Compose UI) sur `Pixel_10` (`connectedDebugAndroidTest`) ; vérifications manuelles (captures + adb) ; pas de tests de bout en bout du dessin/contacts/SAF/widget.
 - `P2` (voir `FEATURES.md`) : IME manuscrit, lanceur/assistant en surimpression, défilement
   au doigt pendant le dessin, exclusion avancée par profils, annonces TalkBack.
 - Release R8 non testée sur appareil faute de place/installation séparée (signature
