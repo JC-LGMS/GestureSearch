@@ -109,7 +109,7 @@ object SearchEngine {
         val ranked = mutableListOf<Ranked>()
         for (item in items) {
             if (isCancelled()) return emptyList()
-            val label = normalizeText(item.label)
+            val label = item.normalizedLabel
             if (label.isEmpty()) continue
             val priority = if (tokens.isEmpty()) {
                 1
@@ -206,6 +206,15 @@ object SearchEngine {
             }
         }
         for ((index, original) in text.withIndex()) {
+            if (original.code < 128) {
+                if (original.isLetterOrDigit()) {
+                    chars.append(original.lowercaseChar())
+                    indices += index
+                } else {
+                    flush()
+                }
+                continue
+            }
             val decomposed = Normalizer.normalize(original.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             val base = decomposed.firstOrNull {
                 Character.getType(it) != Character.NON_SPACING_MARK.toInt()

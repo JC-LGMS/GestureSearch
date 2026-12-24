@@ -113,6 +113,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   `String` (une ou plusieurs lettres), normalisés sans accent/ponctuation. `SearchEngine`
   matche aussi les confusions O↔0, i↔l↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9 et calcule
   `matchedRanges` pour la mise en gras des résultats (accents/ponctuation compris).
+  `SearchItem.normalizedLabel` est précalculé à la création ; `SearchScreen` mémoïse des
+  instantanés alias/usage/exclusions par version pour éviter les lectures SharedPreferences
+  par élément et par requête.
 - Modèle ML Kit téléchargé à la demande (`RemoteModelManager`) ; taille du dossier mesurée
   dans `files/mlkit_digital_ink_recognition` ; bouton Télécharger affiché seulement si le
   modèle n'est pas prêt, Supprimer sinon. Modèle `Preparing` : zone de dessin bloquée avec

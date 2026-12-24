@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.27
+- Optimisation de la recherche : libellés normalisés une seule fois au chargement, instantanés des alias/usage/exclusions réutilisés entre requêtes, normalisation ASCII rapide pour la mise en gras.
+
 ## 0.26
 - Confidentialité : sauvegarde cloud totalement exclue sur Android 12+ (`dataExtractionRules`), transfert appareil-à-appareil volontairement autorisé.
 - Messagerie : numéro normalisé du contact utilisé en priorité pour WhatsApp/Signal/Telegram (repli pays SIM/réseau puis locale) ; Snapchat copie le numéro avant d'ouvrir l'appli ; un repli sur l'accueil affiche un message.

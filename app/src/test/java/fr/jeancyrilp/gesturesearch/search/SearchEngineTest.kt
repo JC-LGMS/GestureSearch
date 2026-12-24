@@ -180,6 +180,12 @@ class SearchEngineTest {
     }
 
     @Test
+    fun `normalise le libelle une seule fois a la creation`() {
+        assertEquals("elise jean pierre", contact("1", "Élise Jean-Pierre").normalizedLabel)
+        assertEquals("maps", app("1", "Maps").normalizedLabel)
+    }
+
+    @Test
     fun `un numero de contact affiche son libelle si demande`() {
         val mobile = ContactNumber("0612345678", "Mobile", "+33612345678")
         val sansLibelle = ContactNumber("0123456789")

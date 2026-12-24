@@ -485,27 +485,33 @@ fun SearchScreen(
         addAll(apps)
         if (settings.settingsEnabled) addAll(settingShortcuts)
     }
+    val aliasMap = remember(aliasVersion) { aliasStore.all() }
+    val usageCounts = remember(usageVersion) { usageStore.all() }
+    val exclusionMap = remember(excludeVersion) { exclusionStore.all() }
     var results by remember { mutableStateOf(emptyList<SearchItem>()) }
-    LaunchedEffect(allItems, queryGlyphs, usageVersion, aliasVersion, excludeVersion) {
+    val searchableItems = remember(allItems, exclusionMap) {
+        allItems.filterNot { it.id in exclusionMap }
+    }
+    LaunchedEffect(searchableItems, queryGlyphs, aliasMap, usageCounts) {
         delay(40)
         results = withContext(Dispatchers.Default) {
             SearchEngine.search(
-                items = allItems.filter { !exclusionStore.isExcluded(it.id) },
+                items = searchableItems,
                 glyphs = queryGlyphs,
-                usageCount = usageStore::count,
-                aliasOf = aliasStore::get,
+                usageCount = { usageCounts[it] ?: 0 },
+                aliasOf = { aliasMap[it] },
                 isCancelled = { !isActive },
             )
         }
     }
-    val aliasEntries = remember(allItems, aliasVersion) {
+    val aliasEntries = remember(allItems, aliasMap) {
         val labels = allItems.associate { it.id to it.label }
-        aliasStore.all().map { (id, alias) ->
+        aliasMap.map { (id, alias) ->
             AliasEntry(id = id, label = labels[id] ?: id, alias = alias)
         }
     }
-    val exclusionEntries = remember(excludeVersion) {
-        exclusionStore.all().entries
+    val exclusionEntries = remember(exclusionMap) {
+        exclusionMap.entries
             .sortedBy { it.value.lowercase() }
             .map { it.key to it.value }
     }

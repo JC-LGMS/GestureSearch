@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.27
+- Search optimisation: labels normalised once at load time, alias/usage/exclusion snapshots reused between queries, fast ASCII normalisation for highlighting.
+
 ## 0.26
 - Privacy: cloud backup fully excluded on Android 12+ (`dataExtractionRules`), device-to-device transfer deliberately allowed.
 - Messaging: contact's normalised number used first for WhatsApp/Signal/Telegram (fallback SIM/network country then locale); Snapchat copies the number before opening the app; fallback to app home shows a message.

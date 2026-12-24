@@ -26,6 +26,7 @@ enum class MessagingApp(val packageName: String, val displayName: String) {
 sealed interface SearchItem {
     val id: String
     val label: String
+    val normalizedLabel: String
 
     data class Contact(
         override val id: String,
@@ -33,17 +34,20 @@ sealed interface SearchItem {
         val numbers: List<ContactNumber>,
         val contactUri: String,
         val photoUri: String? = null,
+        override val normalizedLabel: String = normalizeText(label),
     ) : SearchItem
 
     data class App(
         override val id: String,
         override val label: String,
         val packageName: String,
+        override val normalizedLabel: String = normalizeText(label),
     ) : SearchItem
 
     data class SettingShortcut(
         override val id: String,
         override val label: String,
         val action: String,
+        override val normalizedLabel: String = normalizeText(label),
     ) : SearchItem
 }
