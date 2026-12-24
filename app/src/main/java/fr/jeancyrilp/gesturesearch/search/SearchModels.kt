@@ -2,6 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package fr.jeancyrilp.gesturesearch.search
 
+/** Un numéro de contact avec le libellé Android de son type (« Mobile », « Travail »...). */
+data class ContactNumber(val number: String, val label: String = "") {
+    fun display(includeLabel: Boolean): String =
+        if (includeLabel && label.isNotBlank()) "$label · $number" else number
+}
+
+/** Applications de messagerie reconnues pour envoyer un message à un numéro. */
+enum class MessagingApp(val packageName: String, val displayName: String) {
+    WhatsApp("com.whatsapp", "WhatsApp"),
+    Signal("org.thoughtcrime.securesms", "Signal"),
+    Telegram("org.telegram.messenger", "Telegram"),
+    Snapchat("com.snapchat.android", "Snapchat"),
+}
+
 sealed interface SearchItem {
     val id: String
     val label: String
@@ -9,7 +23,7 @@ sealed interface SearchItem {
     data class Contact(
         override val id: String,
         override val label: String,
-        val numbers: List<String>,
+        val numbers: List<ContactNumber>,
         val contactUri: String,
         val photoUri: String? = null,
     ) : SearchItem

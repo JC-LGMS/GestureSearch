@@ -23,7 +23,7 @@ fun loadContacts(context: Context): List<SearchItem.Contact> {
     data class Entry(
         val name: String,
         var photoUri: String? = null,
-        val numbers: MutableList<String> = mutableListOf(),
+        val numbers: MutableList<ContactNumber> = mutableListOf(),
     )
 
     val entries = LinkedHashMap<Long, Entry>()
@@ -32,6 +32,8 @@ fun loadContacts(context: Context): List<SearchItem.Contact> {
         ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
         ContactsContract.CommonDataKinds.Phone.NUMBER,
         ContactsContract.CommonDataKinds.Phone.PHOTO_THUMBNAIL_URI,
+        ContactsContract.CommonDataKinds.Phone.TYPE,
+        ContactsContract.CommonDataKinds.Phone.LABEL,
     )
     context.contentResolver.query(
         ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -49,8 +51,14 @@ fun loadContacts(context: Context): List<SearchItem.Contact> {
             val entry = entries.getOrPut(contactId) { Entry(name) }
             if (entry.photoUri == null && photo != null) entry.photoUri = photo
             val digits = number.filter { it.isDigit() }
-            if (entry.numbers.none { it.filter { c -> c.isDigit() } == digits }) {
-                entry.numbers += number
+            if (entry.numbers.none { it.number.filter { c -> c.isDigit() } == digits }) {
+                val type = cursor.getInt(4)
+                val customLabel = cursor.getString(5)
+                val label = ContactsContract.CommonDataKinds.Phone
+                    .getTypeLabel(context.resources, type, customLabel)
+                    .toString()
+                    .trim()
+                entry.numbers += ContactNumber(number, label)
             }
         }
     }
@@ -106,6 +114,43 @@ fun loadSettingShortcuts(context: Context): List<SearchItem.SettingShortcut> = l
     Triple("airplane", R.string.setting_airplane, AndroidSettings.ACTION_AIRPLANE_MODE_SETTINGS),
 ).map { (key, labelRes, action) ->
     SearchItem.SettingShortcut("setting:$key", context.getString(labelRes), action)
+}
+
+/** Applis de messagerie installées parmi celles gérées par l'application. */
+fun loadInstalledMessagingApps(context: Context): List<MessagingApp> =
+    MessagingApp.entries.filter { app ->
+        runCatching { context.packageManager.getLaunchIntentForPackage(app.packageName) }
+            .getOrNull() != null
+    }
+
+private fun messagingDigits(number: String): String {
+    val e164 = runCatching {
+        android.telephony.PhoneNumberUtils.formatNumberToE164(number, Locale.getDefault().country)
+    }.getOrNull()
+    return (e164 ?: number).filter { it.isDigit() }
+}
+
+fun buildMessagingIntent(app: MessagingApp, number: String, packageManager: PackageManager): Intent? {
+    val digits = messagingDigits(number)
+    if (digits.isEmpty()) return null
+    return when (app) {
+        MessagingApp.WhatsApp -> Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits"))
+            .setPackage(app.packageName)
+        MessagingApp.Signal -> Intent(Intent.ACTION_VIEW, Uri.parse("sgnl://signal.me/#p/+$digits"))
+            .setPackage(app.packageName)
+        MessagingApp.Telegram -> Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?phone=$digits"))
+            .setPackage(app.packageName)
+        MessagingApp.Snapchat -> packageManager.getLaunchIntentForPackage(app.packageName)
+    }
+}
+
+/** Ouvre la conversation dans l'appli si possible, sinon l'appli elle-même. */
+fun openMessagingApp(context: Context, app: MessagingApp, number: String): Boolean {
+    val deepLink = buildMessagingIntent(app, number, context.packageManager)
+    if (deepLink != null && runCatching { context.startActivity(deepLink) }.isSuccess) return true
+    val launch = runCatching { context.packageManager.getLaunchIntentForPackage(app.packageName) }
+        .getOrNull() ?: return false
+    return runCatching { context.startActivity(launch) }.isSuccess
 }
 
 fun buildDialIntent(number: String): Intent =

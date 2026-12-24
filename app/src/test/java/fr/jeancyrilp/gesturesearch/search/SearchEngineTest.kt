@@ -14,7 +14,7 @@ class SearchEngineTest {
     private fun contact(id: String, name: String) = SearchItem.Contact(
         id = "contact:$id",
         label = name,
-        numbers = listOf("0102030405"),
+        numbers = listOf(ContactNumber("0102030405")),
         contactUri = "content://contact/$id",
     )
 
@@ -177,6 +177,15 @@ class SearchEngineTest {
         assertEquals(listOf(0..2), SearchEngine.matchedRanges("Bonjour", listOf(QueryGlyph(listOf("bon")))))
         assertEquals(listOf(5..6), SearchEngine.matchedRanges("Jean-Pierre", listOf(QueryGlyph(listOf("pi")))))
         assertEquals(emptyList<IntRange>(), SearchEngine.matchedRanges("Bonjour", emptyList()))
+    }
+
+    @Test
+    fun `un numero de contact affiche son libelle si demande`() {
+        val mobile = ContactNumber("0612345678", "Mobile")
+        val sansLibelle = ContactNumber("0123456789")
+        assertEquals("Mobile · 0612345678", mobile.display(includeLabel = true))
+        assertEquals("0612345678", mobile.display(includeLabel = false))
+        assertEquals("0123456789", sansLibelle.display(includeLabel = true))
     }
 
     @Test

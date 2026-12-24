@@ -122,6 +122,11 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 - Apprentissage : `LearningStore` mémorise les corrections `top>choisi` (chaînes possibles
   de plusieurs lettres) ; les candidats corrigés remontent à score égal, `QueryGlyph.originalTop`
   garde le meilleur candidat ML Kit d'origine et rechoisir ce candidat efface la correction.
+- Contacts : chaque numéro porte le libellé Android (`Phone.getTypeLabel`) ; les applis de messagerie
+  sont détectées par paquet (déclarer chaque `<package>` dans `<queries>` du manifeste) et
+  ouvertes par deep link avec le numéro en E.164 (`wa.me`, `sgnl://signal.me`, `tg://resolve`),
+  Snapchat n'ayant pas de lien par numéro (ouverture de l'appli). La liste des numéros est
+  affichée avec libellé dès qu'un contact en a plusieurs ou dans le choix du numéro.
 - Permissions contacts : demande automatique au plus une fois (`contacts_permission_asked`),
   à nouveau sur activation explicite du switch ; listes contacts/applis rechargées sur `ON_RESUME`.
   Reconnaissances suivies par id de glyphe et annulées/ignorées si le glyphe a disparu.

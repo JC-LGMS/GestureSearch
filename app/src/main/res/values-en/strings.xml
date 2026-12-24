@@ -26,6 +26,7 @@
     <string name="action_space">Space</string>
     <string name="action_call">Call</string>
     <string name="action_sms">SMS</string>
+    <string name="action_message">Message</string>
     <string name="error_open">Cannot open this item</string>
     <string name="category_contacts">Contacts</string>
     <string name="category_contact">Contact</string>
@@ -105,7 +106,7 @@
     <string name="dialog_close">Close</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="choose_number_call">Which number to call?</string>
-    <string name="choose_number_sms">Send an SMS to which number?</string>
+    <string name="choose_number_sms">Choose number and app</string>
     <string name="alias_hint">Long-press a result to give it an alias</string>
     <string name="alias_title">Alias for “%1$s”</string>
     <string name="alias_field">Alias</string>

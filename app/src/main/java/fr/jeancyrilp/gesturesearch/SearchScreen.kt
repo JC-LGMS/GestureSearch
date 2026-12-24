@@ -99,6 +99,7 @@ import fr.jeancyrilp.gesturesearch.search.AliasEntry
 import fr.jeancyrilp.gesturesearch.search.AliasStore
 import fr.jeancyrilp.gesturesearch.search.ExclusionStore
 import fr.jeancyrilp.gesturesearch.search.LearningStore
+import fr.jeancyrilp.gesturesearch.search.MessagingApp
 import fr.jeancyrilp.gesturesearch.search.QueryGlyph
 import fr.jeancyrilp.gesturesearch.search.SearchEngine
 import fr.jeancyrilp.gesturesearch.search.SearchItem
@@ -110,7 +111,9 @@ import fr.jeancyrilp.gesturesearch.search.buildSmsIntent
 import fr.jeancyrilp.gesturesearch.search.hasReadContacts
 import fr.jeancyrilp.gesturesearch.search.loadApps
 import fr.jeancyrilp.gesturesearch.search.loadContacts
+import fr.jeancyrilp.gesturesearch.search.loadInstalledMessagingApps
 import fr.jeancyrilp.gesturesearch.search.loadSettingShortcuts
+import fr.jeancyrilp.gesturesearch.search.openMessagingApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -122,7 +125,7 @@ private enum class ModelState { Preparing, Ready, Failed, Deleted }
 
 private enum class DialogKind { Settings, Changelog, Help }
 
-private enum class ContactMode { Call, Sms }
+private enum class ContactMode { Call, Message }
 
 private data class GlyphSlot(val id: Long, val query: QueryGlyph?)
 
@@ -181,6 +184,7 @@ fun SearchScreen(
 
     var contacts by remember { mutableStateOf(emptyList<SearchItem.Contact>()) }
     var apps by remember { mutableStateOf(emptyList<SearchItem.App>()) }
+    var messagingApps by remember { mutableStateOf(emptyList<MessagingApp>()) }
     var catalogReload by remember { mutableStateOf(0) }
     var pendingCall by remember { mutableStateOf<String?>(null) }
 
@@ -261,7 +265,7 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(settings.contactsEnabled, catalogReload) {
+    LaunchedEffect(context, settings.contactsEnabled, catalogReload) {
         contacts = if (settings.contactsEnabled && hasReadContacts(context)) {
             withContext(Dispatchers.IO) { loadContacts(context) }
         } else {
@@ -269,12 +273,16 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(settings.appsEnabled, catalogReload) {
+    LaunchedEffect(context, settings.appsEnabled, catalogReload) {
         apps = if (settings.appsEnabled) {
             withContext(Dispatchers.IO) { loadApps(context) }
         } else {
             emptyList()
         }
+    }
+
+    LaunchedEffect(context, catalogReload) {
+        messagingApps = withContext(Dispatchers.IO) { loadInstalledMessagingApps(context) }
     }
 
     fun recordUse(id: String) {
@@ -303,9 +311,14 @@ fun SearchScreen(
         if (mode == ContactMode.Call) callNumber(number) else smsNumber(number)
     }
 
+    fun openMessaging(contact: SearchItem.Contact, app: MessagingApp, number: String) {
+        recordUse(contact.id)
+        if (!openMessagingApp(context, app, number)) toast(context, R.string.error_open)
+    }
+
     fun openContact(contact: SearchItem.Contact, mode: ContactMode) {
-        when (contact.numbers.size) {
-            0 -> {
+        when {
+            contact.numbers.isEmpty() -> {
                 recordUse(contact.id)
                 runCatching {
                     context.startActivity(
@@ -316,7 +329,8 @@ fun SearchScreen(
                     )
                 }.onFailure { toast(context, R.string.error_open) }
             }
-            1 -> openNumber(contact, mode, contact.numbers[0])
+            contact.numbers.size == 1 && (mode == ContactMode.Call || messagingApps.isEmpty()) ->
+                openNumber(contact, mode, contact.numbers[0].number)
             else -> contactChoice = ContactChoice(contact, mode)
         }
     }
@@ -532,7 +546,7 @@ fun SearchScreen(
                         onOpen = { openItem(item) },
                         onLongClick = { aliasItem = item },
                         onCall = { openContact(it, ContactMode.Call) },
-                        onSms = { openContact(it, ContactMode.Sms) },
+                        onMessage = { openContact(it, ContactMode.Message) },
                     )
                 }
             }
@@ -788,15 +802,42 @@ fun SearchScreen(
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     if (choice.mode == ContactMode.Call) {
                         Text(stringResource(R.string.choose_number_call))
+                        for (number in choice.contact.numbers) {
+                            TextButton(
+                                onClick = {
+                                    contactChoice = null
+                                    openNumber(choice.contact, ContactMode.Call, number.number)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(number.display(includeLabel = true))
+                            }
+                        }
                     } else {
                         Text(stringResource(R.string.choose_number_sms))
-                    }
-                    for (number in choice.contact.numbers) {
-                        TextButton(onClick = {
-                            contactChoice = null
-                            openNumber(choice.contact, choice.mode, number)
-                        }) {
-                            Text(number)
+                        for (number in choice.contact.numbers) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Text(
+                                    number.display(includeLabel = true),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                                    TextButton(onClick = {
+                                        contactChoice = null
+                                        openNumber(choice.contact, ContactMode.Message, number.number)
+                                    }) {
+                                        Text(stringResource(R.string.action_sms))
+                                    }
+                                    for (app in messagingApps) {
+                                        TextButton(onClick = {
+                                            contactChoice = null
+                                            openMessaging(choice.contact, app, number.number)
+                                        }) {
+                                            Text(app.displayName)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -940,7 +981,7 @@ private fun ResultRow(
     onOpen: () -> Unit,
     onLongClick: () -> Unit,
     onCall: (SearchItem.Contact) -> Unit,
-    onSms: (SearchItem.Contact) -> Unit,
+    onMessage: (SearchItem.Contact) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -974,7 +1015,9 @@ private fun ResultRow(
             }
             when (item) {
                 is SearchItem.Contact -> Text(
-                    item.numbers.joinToString(" · "),
+                    item.numbers.joinToString(" · ") { number ->
+                        number.display(includeLabel = item.numbers.size > 1)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -995,7 +1038,7 @@ private fun ResultRow(
         if (item is SearchItem.Contact) {
             val contact = item
             TextButton(onClick = { onCall(contact) }) { Text(stringResource(R.string.action_call)) }
-            TextButton(onClick = { onSms(contact) }) { Text(stringResource(R.string.action_sms)) }
+            TextButton(onClick = { onMessage(contact) }) { Text(stringResource(R.string.action_message)) }
         }
     }
 }

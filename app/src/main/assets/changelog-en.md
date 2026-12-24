@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25
+- Multi-number contacts: show the Android label of each number (Mobile, Work…) in the list and number chooser.
+- "Message" button: offers SMS and installed apps among WhatsApp, Signal, Telegram and Snapchat, opening a chat by number for WhatsApp, Signal and Telegram (Snapchat opens the app).
+
 ## 0.24
 - Privacy: automatic Android backup disabled (`allowBackup=false`); only manual backup/restore transfers data.
 - Stability: ML Kit clients closed (language change, rotation), model preparation no longer interrupted by cancellation, per-language delete, drawing area blocked with a message while loading.

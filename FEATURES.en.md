@@ -34,8 +34,8 @@ Everything happens on the device; no account, no ads.
 
 ### Actions
 - Tap a contact with one number calls directly (phone permission asked on first call, fallback to dialer if denied).
-- Contact with several numbers: choose number (call or SMS).
-- "Call" and "SMS" buttons on a contact row; SMS through the messaging app.
+- Contact with several numbers: the chooser shows the Android label of each number (Mobile, Work…) and lets you call the chosen number.
+- "Call" and "Message" buttons on a contact row; Message offers SMS and, when installed, WhatsApp, Signal, Telegram and Snapchat (chat by number for WhatsApp, Signal and Telegram; opens the app for Snapchat).
 - Tap an app to open it; tap a setting to open the matching Android screen.
 
 ### Access

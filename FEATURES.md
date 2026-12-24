@@ -33,8 +33,8 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 
 ### Actions
 - Un appui sur un contact avec un seul numéro appelle directement (permission téléphone demandée au premier appel, repli vers le clavier téléphonique si refusée).
-- Contact avec plusieurs numéros : choix du numéro (appel ou SMS).
-- Boutons « Appeler » et « SMS » sur la ligne d'un contact ; SMS via l'application de messagerie.
+- Contact avec plusieurs numéros : le choix affiche le libellé Android de chaque numéro (Mobile, Travail…) et permet d'appeler le numéro choisi.
+- Boutons « Appeler » et « Message » sur la ligne d'un contact ; le message propose le SMS et, si elles sont installées, WhatsApp, Signal, Telegram et Snapchat (conversation par numéro pour WhatsApp, Signal et Telegram ; ouverture de l'appli pour Snapchat).
 - Un appui sur une appli l'ouvre ; un appui sur un réglage ouvre l'écran Android correspondant.
 
 ### Accès
