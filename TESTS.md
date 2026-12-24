@@ -17,7 +17,7 @@
 
 `SmokeTest` lance `MainActivity` avec `ActivityScenario` et vérifie qu'elle ne se termine pas immédiatement. `UiFlowsTest` (Compose UI) vérifie l'onboarding par défaut, l'enregistrement et l'exclusion depuis le dialogue d'alias, et l'état « préparation du modèle » des réglages.
 
-Commande : `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (appareil ou émulateur connecté). Les versions Espresso/runner de test sont épinglées en alpha récentes pour rester compatibles avec l'API 37 (Espresso 3.5 échoue sur `InputManager.getInstance`).
+Commande : `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (appareil ou émulateur connecté ; sur cette machine, utiliser `Pixel_Test` sans fenêtre sur le port 5556 avec `ANDROID_SERIAL=emulator-5556`). Les versions Espresso/runner de test sont épinglées en alpha récentes pour rester compatibles avec l'API 37 (Espresso 3.5 échoue sur `InputManager.getInstance`).
 
 Commande :
 

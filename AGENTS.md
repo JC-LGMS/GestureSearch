@@ -34,8 +34,10 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
 - JDK 17 : `%LOCALAPPDATA%\Temp\opencode\tools\jdk-17.0.21+9` (le `jbr` d'Android Studio est
   un JDK 25 que Gradle 9.9 ne pilote pas). SDK Android : `%LOCALAPPDATA%\Android\Sdk`.
-- Émulateur de test : `Pixel_10` (`emulator-5554`), AVD dédié aux tests `Pixel_Test`
-  (`-port 5556`, headless). Installer : `:app:installDebug` ou `adb install -r`.
+- Émulateur de test : `Pixel_10` (`emulator-5554`, vérifications manuelles), AVD dédié aux tests
+  instrumentés `Pixel_Test` (`emulator-5556`, `-no-window`, headless) : lancer
+  `connectedDebugAndroidTest` avec `ANDROID_SERIAL=emulator-5556` après avoir démarré `Pixel_Test`
+  sans fenêtre. Installer : `:app:installDebug` ou `adb install -r`.
 - Tests unitaires JVM : `GlyphSegmenterTest`, `GestureClassifierTest`, `SearchEngineTest`
   (dont `matchedRanges`), `SettingsBackupTest`, `ModelManagerTest`, `ChangelogTest`.
   Tests instrumentés `SmokeTest` (démarrage) et `UiFlowsTest` (Compose UI : onboarding, alias, réglages en préparation)
@@ -183,7 +185,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
 ## Limites connues / à ne pas « corriger » sans demande
 
-- Tests instrumentés `SmokeTest` + `UiFlowsTest` (Compose UI) sur `Pixel_10` (`connectedDebugAndroidTest`) ; vérifications manuelles (captures + adb) ; pas de tests de bout en bout du dessin/contacts/SAF/widget.
+- Tests instrumentés `SmokeTest` + `UiFlowsTest` (Compose UI) sur `Pixel_Test` headless (`emulator-5556`, `connectedDebugAndroidTest`) ; vérifications manuelles sur `Pixel_10` (captures + adb) ; pas de tests de bout en bout du dessin/contacts/SAF/widget.
 - `P2` (voir `FEATURES.md`) : IME manuscrit, lanceur/assistant en surimpression, défilement
   au doigt pendant le dessin, exclusion avancée par profils, annonces TalkBack.
 - Release R8 non testée sur appareil faute de place/installation séparée (signature
