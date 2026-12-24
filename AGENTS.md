@@ -98,10 +98,10 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
 - Le canevas de dessin est en bas ; les résultats en haut, séparés par un bandeau orange
   dégradé de 4 dp (`#FFA94A` → `#E2530A`, couleurs du fond d'icône).
-- Le `Canvas` utilise `pointerInput(Unit)` + `rememberUpdatedState` et conserve les points du
+- Le `Canvas` utilise `pointerInput(drawingReady)` (dessin seulement quand le modèle est prêt) + `rememberUpdatedState` et conserve les points du
   trait courant dans `activePoints` (`SnapshotStateList`) : une recomposition (résultats
   qui arrivent pendant le tracé) ne doit jamais annuler le geste en cours. Ne pas remettre
-  de clés dépendant de l'état dans `pointerInput`.
+  de clés dépendant de l'état dans `pointerInput` hors `drawingReady`.
 - Le délai de pause est annulé dès le `DOWN` (`onStrokeStart`) et ne repart qu'au
   relâchement (`onStroke`) : sinon un « B » en plusieurs traits se fait reconnaître au milieu
   du tracé. `GlyphSegmenter.maxGapMs` suit le réglage (pas de 10 ms, 200–1500 ms).
@@ -114,11 +114,17 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   `matchedRanges` pour la mise en gras des résultats (accents/ponctuation compris).
 - Modèle ML Kit téléchargé à la demande (`RemoteModelManager`) ; taille du dossier mesurée
   dans `files/mlkit_digital_ink_recognition` ; bouton Télécharger affiché seulement si le
-  modèle n'est pas prêt, Supprimer sinon. Modèle `Failed` ou `Deleted` : la zone de dessin
-  affiche le message et un lien souligné « Télécharger le modèle » qui appelle `downloadModel()`
-  (Espace/Effacer masqués tant que le modèle n'est pas prêt).
+  modèle n'est pas prêt, Supprimer sinon. Modèle `Preparing` : zone de dessin bloquée avec
+  message et bouton Télécharger masqué dans les réglages. Modèle `Failed` ou `Deleted` : la
+  zone de dessin affiche le message et un lien souligné « Télécharger le modèle » qui appelle
+  `downloadModel()`. Fermer les `DigitalInkRecognizer` (`DisposableEffect`) ; `prepare()`
+  ferme l'ancien client. Suppression suivie par langue (`deletedLanguage`).
 - Apprentissage : `LearningStore` mémorise les corrections `top>choisi` (chaînes possibles
-  de plusieurs lettres) ; les candidats corrigés remontent à score égal.
+  de plusieurs lettres) ; les candidats corrigés remontent à score égal, `QueryGlyph.originalTop`
+  garde le meilleur candidat ML Kit d'origine et rechoisir ce candidat efface la correction.
+- Permissions contacts : demande automatique au plus une fois (`contacts_permission_asked`),
+  à nouveau sur activation explicite du switch ; listes contacts/applis rechargées sur `ON_RESUME`.
+  Reconnaissances suivies par id de glyphe et annulées/ignorées si le glyphe a disparu.
 
 ## Réglages, sauvegarde et langues
 
@@ -133,6 +139,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   historique d'usage, apprentissage, exclusions). Format texte `clé=valeur` avec en-tête
   `# parts=...` ; conserver la lecture des anciennes sauvegardes sans en-tête
   (`SettingsBackupTest`). La restauration n'applique que l'intersection fichier × choix.
+  `allowBackup=false` : pas de sauvegarde cloud automatique ; lecture bornée
+  (`readBackupText`, 1 M caractères) hors thread principal, parties choisies en
+  `rememberSaveable`, `language_tag` validé contre `WRITING_LANGUAGE_TAGS`.
 - « Effacer l'historique d'usage » demande une confirmation.
 - Langue de l'application (`""`/`fr`/`en`) : `ProvideAppLocale` crée un `ContextWrapper` avec
   la locale choisie ; tous les `AlertDialog` doivent passer par `LocalizedAlertDialog`

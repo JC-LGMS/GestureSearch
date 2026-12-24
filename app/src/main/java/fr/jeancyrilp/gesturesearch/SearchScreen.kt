@@ -25,7 +25,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,14 +38,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -55,6 +54,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +84,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import fr.jeancyrilp.gesturesearch.recognition.Candidate
 import fr.jeancyrilp.gesturesearch.recognition.GlyphSegmenter
 import fr.jeancyrilp.gesturesearch.recognition.MlKitCharacterRecognizer
@@ -133,6 +136,7 @@ fun SearchScreen(
     settings: SettingsSnapshot,
     onSettingsChange: (SettingsSnapshot) -> Unit,
     usageStore: UsageStore,
+    settingsStore: SettingsStore,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -143,22 +147,27 @@ fun SearchScreen(
         effectiveModelLanguageTag(settings)
     }
     val recognizer = remember(effectiveLanguage) { MlKitCharacterRecognizer(effectiveLanguage) }
+    DisposableEffect(recognizer) {
+        onDispose { recognizer.close() }
+    }
     val segmenter = remember { GlyphSegmenter(settings.pauseMs) }
     val aliasStore = remember { AliasStore(context) }
     val learningStore = remember { LearningStore(context) }
     val exclusionStore = remember { ExclusionStore(context) }
 
     var modelState by remember { mutableStateOf(ModelState.Preparing) }
-    var modelDeleted by remember { mutableStateOf(false) }
+    var deletedLanguage by rememberSaveable { mutableStateOf<String?>(null) }
     var modelRetry by remember { mutableStateOf(0) }
     var modelEpoch by remember { mutableStateOf(0) }
     var glyphs by remember { mutableStateOf(emptyList<GlyphSlot>()) }
     var nextGlyphId by remember { mutableStateOf(0L) }
     var lastCandidates by remember { mutableStateOf(emptyList<Candidate>()) }
+    var candidatesGlyphId by remember { mutableStateOf<Long?>(null) }
     var pending by remember { mutableStateOf(emptyList<Stroke>()) }
     val activePoints = remember { mutableStateListOf<StrokePoint>() }
+    val recognitionJobs = remember { mutableMapOf<Long, Job>() }
     var pauseJob by remember { mutableStateOf<Job?>(null) }
-    var dialog by remember { mutableStateOf<DialogKind?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<DialogKind?>(null) }
     var contactChoice by remember { mutableStateOf<ContactChoice?>(null) }
     var aliasItem by remember { mutableStateOf<SearchItem?>(null) }
     var usageVersion by remember { mutableStateOf(0) }
@@ -172,12 +181,15 @@ fun SearchScreen(
 
     var contacts by remember { mutableStateOf(emptyList<SearchItem.Contact>()) }
     var apps by remember { mutableStateOf(emptyList<SearchItem.App>()) }
-    var contactsReload by remember { mutableStateOf(0) }
+    var catalogReload by remember { mutableStateOf(0) }
     var pendingCall by remember { mutableStateOf<String?>(null) }
 
     val contactsPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { contactsReload++ }
+    ) { granted ->
+        if (!granted) toast(context, R.string.contacts_permission_denied)
+        catalogReload++
+    }
 
     val callPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -189,17 +201,44 @@ fun SearchScreen(
         }
     }
 
+    fun clearCandidates() {
+        lastCandidates = emptyList()
+        candidatesGlyphId = null
+    }
+
+    fun cancelRecognition(id: Long) {
+        recognitionJobs.remove(id)?.cancel()
+    }
+
+    fun cancelAllRecognitions() {
+        recognitionJobs.values.forEach { it.cancel() }
+        recognitionJobs.clear()
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        var firstResume = true
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (firstResume) firstResume = false else catalogReload++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LaunchedEffect(settings.pauseMs) {
         segmenter.maxGapMs = settings.pauseMs
     }
 
-    LaunchedEffect(recognizer, modelDeleted, modelRetry) {
+    LaunchedEffect(recognizer, deletedLanguage, modelRetry) {
         pauseJob?.cancel()
+        cancelAllRecognitions()
+        clearCandidates()
         segmenter.take()
         pending = emptyList()
         glyphs = emptyList()
-        lastCandidates = emptyList()
-        if (modelDeleted) {
+        if (deletedLanguage == effectiveLanguage) {
             modelState = ModelState.Deleted
             return@LaunchedEffect
         }
@@ -210,13 +249,19 @@ fun SearchScreen(
         modelEpoch++
     }
 
+    val lastContactsEnabled = remember { mutableStateOf(settings.contactsEnabled) }
     LaunchedEffect(settings.contactsEnabled) {
-        if (settings.contactsEnabled && !hasReadContacts(context)) {
+        val wasEnabled = lastContactsEnabled.value
+        lastContactsEnabled.value = settings.contactsEnabled
+        if (settings.contactsEnabled && !hasReadContacts(context) &&
+            (!wasEnabled || !settingsStore.isContactsPermissionAsked())
+        ) {
+            settingsStore.setContactsPermissionAsked()
             contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
         }
     }
 
-    LaunchedEffect(settings.contactsEnabled, contactsReload) {
+    LaunchedEffect(settings.contactsEnabled, catalogReload) {
         contacts = if (settings.contactsEnabled && hasReadContacts(context)) {
             withContext(Dispatchers.IO) { loadContacts(context) }
         } else {
@@ -224,7 +269,7 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(settings.appsEnabled) {
+    LaunchedEffect(settings.appsEnabled, catalogReload) {
         apps = if (settings.appsEnabled) {
             withContext(Dispatchers.IO) { loadApps(context) }
         } else {
@@ -297,47 +342,67 @@ fun SearchScreen(
         }
     }
 
+    fun recognizeGlyph(strokes: List<Stroke>) {
+        if (strokes.isEmpty() || modelState != ModelState.Ready) return
+        val id = nextGlyphId++
+        glyphs = glyphs + GlyphSlot(id, null)
+        val job = scope.launch {
+            val result = recognizer.recognize(strokes).getOrNull() ?: return@launch
+            if (glyphs.none { it.id == id }) return@launch
+            val query = QueryGlyph.fromCandidates(result) { top, chosen ->
+                learningStore.count(top, chosen)
+            }
+            glyphs = glyphs.map { if (it.id == id) GlyphSlot(id, query) else it }
+            val lastSlot = glyphs.lastOrNull()
+            if (lastSlot?.id == id) {
+                if (!query.isSpace && query.candidates.isNotEmpty()) {
+                    lastCandidates = result
+                    candidatesGlyphId = id
+                } else {
+                    clearCandidates()
+                }
+            }
+        }
+        recognitionJobs[id] = job
+        job.invokeOnCompletion { recognitionJobs.remove(id) }
+    }
+
     fun appendSpace() {
+        pauseJob?.cancel()
+        pauseJob = null
+        if (segmenter.pending.isNotEmpty()) {
+            val pendingGlyph = segmenter.take()
+            pending = emptyList()
+            recognizeGlyph(pendingGlyph)
+        }
         if (glyphs.isNotEmpty() && glyphs.last().query?.isSpace != true) {
             glyphs = glyphs + GlyphSlot(nextGlyphId++, QueryGlyph.SPACE)
-            lastCandidates = emptyList()
+            clearCandidates()
         }
     }
 
     fun clearAll() {
         pauseJob?.cancel()
+        pauseJob = null
+        cancelAllRecognitions()
+        clearCandidates()
         segmenter.take()
         pending = emptyList()
         glyphs = emptyList()
-        lastCandidates = emptyList()
-    }
-
-    fun recognizeGlyph(strokes: List<Stroke>) {
-        if (strokes.isEmpty() || modelState != ModelState.Ready) return
-        val id = nextGlyphId++
-        glyphs = glyphs + GlyphSlot(id, null)
-        scope.launch {
-            recognizer.recognize(strokes).onSuccess { result ->
-                lastCandidates = result
-                val query = QueryGlyph.fromCandidates(result) { top, chosen ->
-                    learningStore.count(top, chosen)
-                }
-                glyphs = glyphs.map { if (it.id == id) GlyphSlot(id, query) else it }
-            }
-        }
     }
 
     fun chooseCandidate(candidate: Candidate) {
         val chosen = normalizeGlyphText(candidate.text) ?: return
-        val slot = glyphs.lastOrNull { slot ->
-            val query = slot.query
-            query != null && !query.isSpace
-        } ?: return
-        val current = slot.query ?: return
-        val top = current.candidates.firstOrNull() ?: chosen
+        val id = candidatesGlyphId ?: return
+        val slot = glyphs.firstOrNull { it.id == id } ?: return
+        val current = slot.query?.takeIf { !it.isSpace } ?: return
+        val top = current.originalTop.ifEmpty { current.candidates.firstOrNull() ?: chosen }
         learningStore.record(top, chosen)
-        val reordered = QueryGlyph(listOf(chosen) + current.candidates.filter { it != chosen })
-        glyphs = glyphs.map { if (it.id == slot.id) GlyphSlot(slot.id, reordered) else it }
+        val reordered = QueryGlyph(
+            candidates = listOf(chosen) + current.candidates.filter { it != chosen },
+            originalTop = top,
+        )
+        glyphs = glyphs.map { if (it.id == id) GlyphSlot(id, reordered) else it }
     }
 
     fun onStroke(stroke: Stroke) {
@@ -349,8 +414,9 @@ fun SearchScreen(
             pending = emptyList()
             when (gesture) {
                 ScreenGesture.Backspace -> if (!hadPending) {
+                    glyphs.lastOrNull()?.let { cancelRecognition(it.id) }
                     glyphs = glyphs.dropLast(1)
-                    lastCandidates = emptyList()
+                    clearCandidates()
                 }
                 ScreenGesture.Space -> {
                     if (hadPending) recognizeGlyph(pendingGlyph)
@@ -376,7 +442,7 @@ fun SearchScreen(
     }
 
     fun downloadModel() {
-        modelDeleted = false
+        deletedLanguage = null
         modelRetry++
     }
 
@@ -386,13 +452,16 @@ fun SearchScreen(
         addAll(apps)
         if (settings.settingsEnabled) addAll(settingShortcuts)
     }
-    val results = remember(allItems, queryGlyphs, usageVersion, aliasVersion, excludeVersion) {
-        SearchEngine.search(
-            items = allItems.filter { !exclusionStore.isExcluded(it.id) },
-            glyphs = queryGlyphs,
-            usageCount = usageStore::count,
-            aliasOf = aliasStore::get,
-        )
+    var results by remember { mutableStateOf(emptyList<SearchItem>()) }
+    LaunchedEffect(allItems, queryGlyphs, usageVersion, aliasVersion, excludeVersion) {
+        results = withContext(Dispatchers.Default) {
+            SearchEngine.search(
+                items = allItems.filter { !exclusionStore.isExcluded(it.id) },
+                glyphs = queryGlyphs,
+                usageCount = usageStore::count,
+                aliasOf = aliasStore::get,
+            )
+        }
     }
 
     val status = when (modelState) {
@@ -406,6 +475,7 @@ fun SearchScreen(
         ModelState.Deleted -> stringResource(R.string.status_model_deleted)
     }
     val inkColor = MaterialTheme.colorScheme.primary
+    val drawingReady = modelState == ModelState.Ready
     val onStrokeCallback: (Stroke) -> Unit = { stroke -> onStroke(stroke) }
     val currentOnStroke by rememberUpdatedState(onStrokeCallback)
     val currentOnStrokeStart by rememberUpdatedState { onStrokeStart() }
@@ -479,7 +549,8 @@ fun SearchScreen(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) {
+                    .pointerInput(drawingReady) {
+                        if (!drawingReady) return@pointerInput
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             currentOnStrokeStart()
@@ -531,72 +602,82 @@ fun SearchScreen(
             }
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 val modelUnavailable = modelState == ModelState.Failed || modelState == ModelState.Deleted
-                if (modelUnavailable) {
-                    Text(
-                        stringResource(
-                            if (modelState == ModelState.Deleted) {
-                                R.string.model_deleted_draw_message
-                            } else {
-                                R.string.model_unavailable_draw_message
-                            }
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(R.string.model_download_link),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable { downloadModel() }
-                            .padding(vertical = 6.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                    )
-                } else {
-                    if (glyphs.isEmpty()) {
+                when {
+                    modelUnavailable -> {
                         Text(
-                            stringResource(R.string.search_draw_hint),
+                            stringResource(
+                                if (modelState == ModelState.Deleted) {
+                                    R.string.model_deleted_draw_message
+                                } else {
+                                    R.string.model_unavailable_draw_message
+                                }
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
                         Text(
-                            glyphs.joinToString("") { it.query?.displayText ?: "…" },
-                            style = MaterialTheme.typography.headlineLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            stringResource(R.string.model_download_link),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable { downloadModel() }
+                                .padding(vertical = 6.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
                         )
                     }
-                    if (lastCandidates.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            for (candidate in lastCandidates.take(5)) {
-                                Text(
-                                    "${candidate.text} ${(candidate.score * 100).roundToInt()}%",
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable { chooseCandidate(candidate) }
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                    !drawingReady -> {
+                        Text(
+                            stringResource(R.string.demo_preparing),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    else -> {
+                        if (glyphs.isEmpty()) {
+                            Text(
+                                stringResource(R.string.search_draw_hint),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            Text(
+                                glyphs.joinToString("") { it.query?.displayText ?: "…" },
+                                style = MaterialTheme.typography.headlineLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (lastCandidates.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                for (candidate in lastCandidates.take(5)) {
+                                    Text(
+                                        "${candidate.text} ${(candidate.score * 100).roundToInt()}%",
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .clickable { chooseCandidate(candidate) }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                         }
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TextButton(onClick = { appendSpace() }) {
-                            Text(stringResource(R.string.action_space))
-                        }
-                        TextButton(onClick = { clearAll() }) {
-                            Text(stringResource(R.string.demo_clear))
+                        Spacer(modifier = Modifier.weight(1f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(onClick = { appendSpace() }) {
+                                Text(stringResource(R.string.action_space))
+                            }
+                            TextButton(onClick = { clearAll() }) {
+                                Text(stringResource(R.string.demo_clear))
+                            }
                         }
                     }
                 }
@@ -662,12 +743,17 @@ fun SearchScreen(
             },
             modelEpoch = modelEpoch,
             modelReady = modelState == ModelState.Ready,
+            modelPreparing = modelState == ModelState.Preparing,
             onDownloadModel = { downloadModel() },
             onDeleteModel = {
+                val language = effectiveLanguage
                 scope.launch {
-                    deleteOfflineModel(effectiveLanguage)
-                    modelDeleted = true
-                    modelEpoch++
+                    if (deleteOfflineModel(language).isSuccess) {
+                        deletedLanguage = language
+                        modelEpoch++
+                    } else {
+                        toast(context, R.string.model_delete_failed)
+                    }
                 }
             },
             onShowChangelog = { dialog = DialogKind.Changelog },
@@ -679,8 +765,8 @@ fun SearchScreen(
     }
 
     aliasItem?.let { item ->
-        AliasDialog(
-            item = item,
+        AliasEditDialog(
+            title = stringResource(R.string.alias_title, item.label),
             initial = aliasStore.get(item.id).orEmpty(),
             onSave = { alias ->
                 aliasStore.set(item.id, alias)
@@ -699,7 +785,7 @@ fun SearchScreen(
             onDismissRequest = { contactChoice = null },
             title = { Text(choice.contact.label) },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     if (choice.mode == ContactMode.Call) {
                         Text(stringResource(R.string.choose_number_call))
                     } else {
@@ -873,8 +959,8 @@ private fun ResultRow(
                 overflow = TextOverflow.Ellipsis,
             )
             if (alias != null) {
-                val aliasLine = stringResource(R.string.alias_label, alias)
-                val aliasOffset = aliasLine.indexOf(alias).coerceAtLeast(0)
+                val aliasLine = stringResource(R.string.alias_label_prefix) + alias
+                val aliasOffset = aliasLine.length - alias.length
                 Text(
                     text = highlighted(
                         aliasLine,
@@ -912,58 +998,6 @@ private fun ResultRow(
             TextButton(onClick = { onSms(contact) }) { Text(stringResource(R.string.action_sms)) }
         }
     }
-}
-
-@Composable
-private fun AliasDialog(
-    item: SearchItem,
-    initial: String,
-    onSave: (String?) -> Unit,
-    onExclude: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var text by remember(item.id) { mutableStateOf(initial) }
-    LocalizedAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.alias_title, item.label)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text(stringResource(R.string.alias_field)) },
-                    singleLine = true,
-                )
-                if (initial.isNotBlank()) {
-                    TextButton(onClick = {
-                        onSave(null)
-                        onDismiss()
-                    }) {
-                        Text(stringResource(R.string.alias_remove))
-                    }
-                }
-                TextButton(onClick = {
-                    onExclude()
-                    onDismiss()
-                }) {
-                    Text(stringResource(R.string.exclude_action))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onSave(text)
-                onDismiss()
-            }) {
-                Text(stringResource(R.string.alias_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
-        },
-    )
 }
 
 private fun placeCall(context: Context, number: String) {

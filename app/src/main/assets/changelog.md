@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24
+- Confidentialité : sauvegarde Android automatique désactivée (`allowBackup=false`), seules la sauvegarde/restauration manuelles transfèrent les données.
+- Stabilité : fermeture des clients ML Kit (changement de langue, rotation), préparation du modèle non interrompue par annulation, suppression par langue, zone de dessin bloquée avec message pendant le chargement.
+- Permissions : la permission Contacts n'est plus redemandée à chaque lancement après refus ; les listes se rechargent au retour dans l'application et après accord dans les réglages système.
+- Dessin : résultats de reconnaissance obsolètes ignorés (plus de correction appliquée au mauvais glyphe), bouton Espace respectant le glyphe en attente, apprentissage réversible.
+- Sauvegarde/restauration : parties choisies conservées pendant le sélecteur, lecture bornée hors thread principal, langues et tailles de modèle validées/localisées.
+- Recherche accélérée (hors thread principal, normalisation unique) et sans explosion combinatoire ; dialogues défilants et correctifs d'interface.
+
 ## 0.23
 - Correction du modèle toujours indisponible en release et du clic sans effet sur « Télécharger le modèle » : R8 retirait les constructeurs des composants ML Kit (`ComponentRegistrar`), `RemoteModelManager.getInstance()` renvoyait alors `null`. Règle ProGuard ajoutée pour conserver leurs constructeurs ; le téléchargement du modèle depuis la zone de dessin fonctionne.
 

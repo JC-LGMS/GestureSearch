@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24
+- Privacy: automatic Android backup disabled (`allowBackup=false`); only manual backup/restore transfers data.
+- Stability: ML Kit clients closed (language change, rotation), model preparation no longer interrupted by cancellation, per-language delete, drawing area blocked with a message while loading.
+- Permissions: Contacts permission is no longer requested on every launch after denial; lists reload when returning to the app and after granting in system settings.
+- Drawing: stale recognition results ignored (no correction applied to the wrong glyph), Space button respects the pending glyph, learning can be reverted.
+- Backup/restore: chosen parts preserved while the picker is open, bounded reading off the main thread, model languages and sizes validated/localized.
+- Faster search (off main thread, single normalisation) without combinatorial blow-up; scrollable dialogs and UI fixes.
+
 ## 0.23
 - Fixed model always unavailable in release and the "Download model" link doing nothing: R8 removed ML Kit component constructors (`ComponentRegistrar`), so `RemoteModelManager.getInstance()` returned null. Added a ProGuard rule keeping their constructors; model download from the drawing area now works.
 

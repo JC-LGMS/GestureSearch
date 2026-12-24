@@ -10,7 +10,11 @@ import java.util.Locale
  * Un morceau reconnu : les textes plausibles (minuscules, sans accents ni espaces), d'une lettre
  * ou de plusieurs lettres écrites d'affilée sans pause, ou l'espace seul.
  */
-data class QueryGlyph(val candidates: List<String>) {
+data class QueryGlyph(
+    val candidates: List<String>,
+    /** Meilleur candidat ML Kit avant réordonnancement par l'apprentissage. */
+    val originalTop: String = candidates.firstOrNull().orEmpty(),
+) {
     val isSpace: Boolean get() = candidates.size == 1 && candidates[0] == " "
 
     /** Texte affiché pour ce morceau (meilleur candidat). */
@@ -34,7 +38,7 @@ data class QueryGlyph(val candidates: List<String>) {
             } else {
                 normalized
             }
-            return QueryGlyph(ranked.take(maxAlternatives))
+            return QueryGlyph(ranked.take(maxAlternatives), top)
         }
 
         val SPACE = QueryGlyph(listOf(" "))
@@ -113,17 +117,22 @@ object SearchEngine {
                 }
                 listOfNotNull(labelPriority, aliasPriority).minOrNull() ?: return@mapNotNull null
             }
-            Ranked(item, priority, usageCount(item.id))
+            Ranked(item, priority, usageCount(item.id), label)
         }
         return ranked
             .sortedWith(
-                compareBy<Ranked>({ it.priority }, { -it.uses }, { normalizeText(it.item.label) })
+                compareBy<Ranked>({ it.priority }, { -it.uses }, { it.normalizedLabel })
             )
             .take(limit)
             .map { it.item }
     }
 
-    private data class Ranked(val item: SearchItem, val priority: Int, val uses: Int)
+    private data class Ranked(
+        val item: SearchItem,
+        val priority: Int,
+        val uses: Int,
+        val normalizedLabel: String,
+    )
 
     private data class NormalizedWord(val chars: String, val originalIndices: List<Int>)
 
@@ -137,8 +146,9 @@ object SearchEngine {
         val ranges = mutableListOf<IntRange>()
         for (word in normalizedWords(text)) {
             for (token in tokens) {
+                val failed = HashSet<Int>()
                 for (start in word.chars.indices) {
-                    val end = matchEnd(token, 0, word.chars, start) ?: continue
+                    val end = matchEnd(token, 0, word.chars, start, failed) ?: continue
                     if (end > start) {
                         ranges += word.originalIndices[start]..word.originalIndices[end - 1]
                     }
@@ -158,16 +168,25 @@ object SearchEngine {
         return merged
     }
 
-    private fun matchEnd(token: List<List<String>>, glyphIndex: Int, word: String, position: Int): Int? {
+    private fun matchEnd(
+        token: List<List<String>>,
+        glyphIndex: Int,
+        word: String,
+        position: Int,
+        failed: MutableSet<Int>,
+    ): Int? {
         if (glyphIndex == token.size) return position
+        val key = glyphIndex * (word.length + 1) + position
+        if (key in failed) return null
         for (candidate in token[glyphIndex]) {
             if (candidate.isNotEmpty() &&
                 matchesNormalized(word, candidate, position)
             ) {
-                val end = matchEnd(token, glyphIndex + 1, word, position + candidate.length)
+                val end = matchEnd(token, glyphIndex + 1, word, position + candidate.length, failed)
                 if (end != null) return end
             }
         }
+        failed += key
         return null
     }
 
@@ -229,14 +248,15 @@ object SearchEngine {
             var tokenFound = false
             for (wordIndex in words.indices) {
                 val word = words[wordIndex]
-                if (matchesAt(token, word, 0)) {
+                val failed = HashSet<Int>()
+                if (matchesAt(token, word, 0, failed)) {
                     tokenFound = true
                     if (tokenIndex == 0 && wordIndex == 0) startsWithQuery = true
                     anyWordPrefix = true
                     continue
                 }
                 for (start in 1 until word.length) {
-                    if (matchesAt(token, word, start)) {
+                    if (matchesAt(token, word, start, failed)) {
                         tokenFound = true
                         break
                     }
@@ -251,19 +271,32 @@ object SearchEngine {
         }
     }
 
-    private fun matchesAt(token: List<List<String>>, word: String, start: Int): Boolean =
-        matchesFrom(token, 0, word, start)
+    private fun matchesAt(
+        token: List<List<String>>,
+        word: String,
+        start: Int,
+        failed: MutableSet<Int>,
+    ): Boolean = matchesFrom(token, 0, word, start, failed)
 
-    private fun matchesFrom(token: List<List<String>>, glyphIndex: Int, word: String, position: Int): Boolean {
+    private fun matchesFrom(
+        token: List<List<String>>,
+        glyphIndex: Int,
+        word: String,
+        position: Int,
+        failed: MutableSet<Int>,
+    ): Boolean {
         if (glyphIndex == token.size) return true
+        val key = glyphIndex * (word.length + 1) + position
+        if (key in failed) return false
         for (candidate in token[glyphIndex]) {
             if (candidate.isNotEmpty() &&
                 matchesNormalized(word, candidate, position) &&
-                matchesFrom(token, glyphIndex + 1, word, position + candidate.length)
+                matchesFrom(token, glyphIndex + 1, word, position + candidate.length, failed)
             ) {
                 return true
             }
         }
+        failed += key
         return false
     }
 

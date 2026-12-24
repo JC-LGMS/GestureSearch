@@ -9,15 +9,10 @@ import java.util.Locale
 class ModelManagerTest {
 
     @Test
-    fun `formate les tailles de modele`() {
-        val previous = Locale.getDefault()
-        try {
-            Locale.setDefault(Locale.FRANCE)
-            assertEquals("18,4 Mo", formatModelSize((18.4 * 1024 * 1024).toLong()))
-            assertEquals("512 Ko", formatModelSize(512L * 1024L))
-            assertEquals("10 o", formatModelSize(10L))
-        } finally {
-            Locale.setDefault(previous)
-        }
+    fun `formate les tailles de modele selon la locale et les unites`() {
+        assertEquals("18,4 Mo", formatModelSize((18.4 * 1024 * 1024).toLong(), Locale.FRANCE, "Mo", "Ko", "o"))
+        assertEquals("512 Ko", formatModelSize(512L * 1024L, Locale.FRANCE, "Mo", "Ko", "o"))
+        assertEquals("10 o", formatModelSize(10L, Locale.FRANCE, "Mo", "Ko", "o"))
+        assertEquals("18.4 MB", formatModelSize((18.4 * 1024 * 1024).toLong(), Locale.US, "MB", "KB", "B"))
     }
 }

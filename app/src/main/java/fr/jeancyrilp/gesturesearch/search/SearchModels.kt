@@ -2,12 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package fr.jeancyrilp.gesturesearch.search
 
-enum class Category { Contacts, Apps, Settings }
-
 sealed interface SearchItem {
     val id: String
     val label: String
-    val category: Category
 
     data class Contact(
         override val id: String,
@@ -15,23 +12,17 @@ sealed interface SearchItem {
         val numbers: List<String>,
         val contactUri: String,
         val photoUri: String? = null,
-    ) : SearchItem {
-        override val category: Category get() = Category.Contacts
-    }
+    ) : SearchItem
 
     data class App(
         override val id: String,
         override val label: String,
         val packageName: String,
-    ) : SearchItem {
-        override val category: Category get() = Category.Apps
-    }
+    ) : SearchItem
 
     data class SettingShortcut(
         override val id: String,
         override val label: String,
         val action: String,
-    ) : SearchItem {
-        override val category: Category get() = Category.Settings
-    }
+    ) : SearchItem
 }

@@ -82,6 +82,12 @@
     <string name="settings_model_title">Modèle hors ligne</string>
     <string name="settings_model_size">Taille : %1$s</string>
     <string name="settings_model_none">Aucun modèle téléchargé</string>
+    <string name="settings_model_preparing">Téléchargement du modèle en cours…</string>
+    <string name="model_delete_failed">Impossible de supprimer le modèle</string>
+    <string name="model_unit_mb">Mo</string>
+    <string name="model_unit_kb">Ko</string>
+    <string name="model_unit_byte">o</string>
+    <string name="contacts_permission_denied">Autorisation Contacts refusée : activez-la dans les réglages système.</string>
     <string name="settings_model_download">Télécharger</string>
     <string name="settings_model_delete">Supprimer le modèle</string>
     <string name="settings_categories">Catégories recherchées</string>
@@ -103,7 +109,7 @@
     <string name="alias_hint">Appui long sur un résultat pour lui donner un alias</string>
     <string name="alias_title">Alias pour « %1$s »</string>
     <string name="alias_field">Alias</string>
-    <string name="alias_label">Alias : %1$s</string>
+    <string name="alias_label_prefix">Alias : </string>
     <string name="alias_save">Enregistrer</string>
     <string name="alias_remove">Supprimer l\'alias</string>
     <string name="shortcut_search">Rechercher</string>

@@ -67,6 +67,7 @@ private fun GestureSearchApp() {
                             store.save(it)
                         },
                         usageStore = usageStore,
+                        settingsStore = store,
                     )
                 } else {
                     OnboardingDialog(

@@ -4,8 +4,15 @@ package fr.jeancyrilp.gesturesearch
 
 import android.content.Context
 import fr.jeancyrilp.gesturesearch.recognition.defaultLanguageTag
+import java.io.Reader
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+
+/** Tags de modèles d'écriture proposés dans les réglages et acceptés par la restauration. */
+val WRITING_LANGUAGE_TAGS = listOf(
+    "", "fr-FR", "en-US", "en-GB", "es-ES", "de-DE", "it-IT", "pt-PT", "nl-NL",
+    "ar", "hi", "zh-Hani", "ja", "ko", "tr-TR", "sv-SE", "da", "fi", "cs", "el",
+)
 
 enum class ThemeMode { System, Light, Dark }
 
@@ -44,7 +51,8 @@ class SettingsStore(context: Context) {
         themeMode = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, ThemeMode.System.name)!!)
         }.getOrDefault(ThemeMode.System),
-        languageTag = prefs.getString(KEY_LANGUAGE, "") ?: "",
+        languageTag = prefs.getString(KEY_LANGUAGE, "")
+            ?.takeIf { it in WRITING_LANGUAGE_TAGS } ?: "",
         contactsEnabled = prefs.getBoolean(KEY_CONTACTS, true),
         appsEnabled = prefs.getBoolean(KEY_APPS, true),
         settingsEnabled = prefs.getBoolean(KEY_SETTINGS, true),
@@ -57,7 +65,7 @@ class SettingsStore(context: Context) {
         prefs.edit()
             .putLong(KEY_PAUSE_MS, snapshot.pauseMs.coerceIn(MIN_PAUSE_MS, MAX_PAUSE_MS))
             .putString(KEY_THEME, snapshot.themeMode.name)
-            .putString(KEY_LANGUAGE, snapshot.languageTag)
+            .putString(KEY_LANGUAGE, snapshot.languageTag.takeIf { it in WRITING_LANGUAGE_TAGS } ?: "")
             .putBoolean(KEY_CONTACTS, snapshot.contactsEnabled)
             .putBoolean(KEY_APPS, snapshot.appsEnabled)
             .putBoolean(KEY_SETTINGS, snapshot.settingsEnabled)
@@ -74,6 +82,12 @@ class SettingsStore(context: Context) {
 
     fun setOnboardingDone(done: Boolean) {
         prefs.edit().putBoolean(KEY_ONBOARDING, done).apply()
+    }
+
+    fun isContactsPermissionAsked(): Boolean = prefs.getBoolean(KEY_CONTACTS_ASKED, false)
+
+    fun setContactsPermissionAsked() {
+        prefs.edit().putBoolean(KEY_CONTACTS_ASKED, true).apply()
     }
 
     companion object {
@@ -98,6 +112,7 @@ class SettingsStore(context: Context) {
         private const val KEY_STROKE_WIDTH = "stroke_width_dp"
         private const val KEY_ONBOARDING = "onboarding_done"
         private const val KEY_APP_LANGUAGE = "app_language_tag"
+        private const val KEY_CONTACTS_ASKED = "contacts_permission_asked"
     }
 }
 
@@ -196,7 +211,7 @@ fun decodeBackup(text: String): AppBackup? {
             ThemeMode.entries.firstOrNull { it.name == name }
         } ?: return null
         val languageTag = values["language_tag"] ?: ""
-        if (languageTag.any { it.isWhitespace() }) return null
+        if (languageTag !in WRITING_LANGUAGE_TAGS) return null
         fun flag(key: String): Boolean? = when (values[key]) {
             null -> true
             "true" -> true
@@ -254,10 +269,15 @@ fun decodeBackup(text: String): AppBackup? {
     return AppBackup(settings, aliases, usage, learning, exclusions, included)
 }
 
-/** Compatibilité : encode uniquement les réglages. */
-fun encodeSettings(snapshot: SettingsSnapshot): String =
-    encodeBackup(AppBackup(snapshot), setOf(BackupPart.Settings))
-
-/** Compatibilité : décode les réglages d'une sauvegarde (ancienne ou complète). */
-fun decodeSettings(text: String): SettingsSnapshot? =
-    decodeBackup(text)?.takeIf { BackupPart.Settings in it.parts }?.settings
+/** Lit un fichier de sauvegarde texte en refusant au-delà de [maxChars] caractères. */
+internal fun readBackupText(reader: Reader, maxChars: Int = 1_000_000): String? {
+    val out = StringBuilder()
+    val buffer = CharArray(8192)
+    while (true) {
+        val count = reader.read(buffer)
+        if (count < 0) break
+        if (out.length + count > maxChars) return null
+        out.append(buffer, 0, count)
+    }
+    return out.toString()
+}

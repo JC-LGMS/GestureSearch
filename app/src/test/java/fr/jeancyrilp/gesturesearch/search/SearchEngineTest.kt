@@ -180,6 +180,15 @@ class SearchEngineTest {
     }
 
     @Test
+    fun `requete longue et ambigue echoue sans explosion combinatoire`() {
+        val ambiguous = QueryGlyph(listOf("l", "i", "1"))
+        val query = List(20) { ambiguous }
+        val items = listOf(contact("1", "l".repeat(19) + "x"))
+        assertEquals(emptyList<SearchItem>(), SearchEngine.search(items, query, { 0 }))
+        assertEquals(emptyList<IntRange>(), SearchEngine.matchedRanges("l".repeat(19) + "x", query))
+    }
+
+    @Test
     fun `un alias est cherche comme le nom`() {
         val items = listOf(contact("1", "Jean Dupont"), contact("2", "Marie"))
         val results = SearchEngine.search(
@@ -202,6 +211,7 @@ class SearchEngineTest {
             if (top == "o" && chosen == "a") 3 else 0
         }
         assertEquals(listOf("a", "o", "e"), learned.candidates)
+        assertEquals("o", learned.originalTop)
         assertEquals(listOf("o", "a", "e"), QueryGlyph.fromCandidates(candidates).candidates)
         val learnedWords = QueryGlyph.fromCandidates(
             listOf(Candidate("bonjour", 0.9f), Candidate("bonsoir", 0.8f))

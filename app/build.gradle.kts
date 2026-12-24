@@ -41,8 +41,9 @@ val sourceHash = run {
     fileTree(base) {
         include("src/main/**")
         include("build.gradle.kts")
-    }.files.sortedBy { it.relativeTo(base).path }.forEach { f ->
-        md.update(f.relativeTo(base).path.toByteArray(Charsets.UTF_8))
+    }.files.sortedBy { it.relativeTo(base).invariantSeparatorsPath }.forEach { f ->
+        val path = f.relativeTo(base).invariantSeparatorsPath
+        md.update(path.toByteArray(Charsets.UTF_8))
         md.update(0.toByte())
         md.update(f.readBytes())
         md.update(0.toByte())

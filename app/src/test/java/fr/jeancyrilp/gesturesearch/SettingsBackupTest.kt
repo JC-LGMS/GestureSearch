@@ -5,6 +5,7 @@ package fr.jeancyrilp.gesturesearch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.StringReader
 
 class SettingsBackupTest {
 
@@ -36,7 +37,8 @@ class SettingsBackupTest {
             settingsEnabled = false,
             strokeWidthDp = 8.5f,
         )
-        assertEquals(snapshot, decodeSettings(encodeSettings(snapshot)))
+        val encoded = encodeBackup(AppBackup(settings = snapshot), setOf(BackupPart.Settings))
+        assertEquals(snapshot, decodeBackup(encoded)?.settings)
     }
 
     @Test
@@ -94,8 +96,14 @@ class SettingsBackupTest {
                 languageTag = "",
                 appsEnabled = false,
             ),
-            decodeSettings(text),
+            decodeBackup(text)?.settings,
         )
+    }
+
+    @Test
+    fun `lit un fichier de sauvegarde dans la limite`() {
+        assertEquals("pause_ms=500", readBackupText(StringReader("pause_ms=500"), 20))
+        assertNull(readBackupText(StringReader("0123456789"), 5))
     }
 
     @Test
@@ -108,6 +116,7 @@ class SettingsBackupTest {
         assertNull(decodeBackup("pause_ms=700\ntheme_mode=Pink"))
         assertNull(decodeBackup("pause_ms=700\ntheme_mode=Dark\ncontacts_enabled=peut-etre"))
         assertNull(decodeBackup("pause_ms=700\ntheme_mode=Dark\nlanguage_tag=fr FR"))
+        assertNull(decodeBackup("pause_ms=700\ntheme_mode=Dark\nlanguage_tag=xx-XX"))
         assertNull(decodeBackup("pause_ms=700\ntheme_mode=Dark\nstroke_width_dp=50"))
         assertNull(decodeBackup("pause_ms=700\ntheme_mode=Dark\nusage:app:x=abc"))
         assertNull(decodeBackup("pause_ms=700\ntheme_mode=Dark\nlearn:ab=2"))

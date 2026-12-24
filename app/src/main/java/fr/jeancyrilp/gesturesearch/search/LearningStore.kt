@@ -15,9 +15,16 @@ class LearningStore(context: Context) {
     fun count(top: String, chosen: String): Int = prefs.getInt(key(top, chosen), 0)
 
     fun record(top: String, chosen: String) {
-        if (top == chosen) return
-        val k = key(top, chosen)
-        prefs.edit().putInt(k, prefs.getInt(k, 0) + 1).apply()
+        val prefix = "$top>"
+        val editor = prefs.edit()
+        for (key in prefs.all.keys) {
+            if (key.startsWith(prefix)) editor.remove(key)
+        }
+        if (top != chosen) {
+            val k = key(top, chosen)
+            editor.putInt(k, prefs.getInt(k, 0) + 1)
+        }
+        editor.apply()
     }
 
     fun all(): Map<String, Int> =

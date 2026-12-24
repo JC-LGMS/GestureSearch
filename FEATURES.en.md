@@ -17,7 +17,7 @@ Everything happens on the device; no account, no ads.
 
 ### Recognition (engine)
 - ML Kit Digital Ink Recognition, on device (`fr.jeancyrilp.gesturesearch.recognition`).
-- Language model downloaded once (~ 20 MB), visible state: preparing / ready / failed. When unavailable or deleted, the drawing area shows the message and a "Download model" link to restart the download.
+- Language model downloaded once (~ 20 MB), visible state: preparing (drawing area blocked with a message) / ready / failed. When unavailable or deleted, the drawing area shows the message and a "Download model" link to restart the download.
 - Several candidates per glyph with score; all plausible interpretations of a glyph are tried by search.
 - Handwriting language chosen in settings (default: system language, fallback `en-US`) among verified ML Kit languages.
 - Active model language shown in settings, e.g. "Model in use: Français (fr-FR)".
@@ -45,20 +45,20 @@ Everything happens on the device; no account, no ads.
 - Help icon next to the gear explaining how the app works.
 
 ### Settings & privacy
-- Settings: pause, search categories first, stroke width, light / dark / system theme, visual bordered dropdown selects for app language (system/French/English) and handwriting language, active model language, offline model management, visible scrollbar, light separators between blocks; persisted and backed up by Android.
+- Settings: pause, search categories first, stroke width, light / dark / system theme, visual bordered dropdown selects for app language (system/French/English) and handwriting language, active model language, offline model management, visible scrollbar, light separators between blocks; persisted locally and backed up/restored only by the manual backup (automatic Android backup disabled).
 - Settings button is a gear icon at top right; help icon next to it.
 - Manual full backup / restore (settings, aliases, usage history, learning, exclusions) to a text file via Android file picker, backward compatible with older backups. Tapping Back up or Restore opens a choice dialog with checkboxes for the items to include/restore.
 - "Alias list" and "Exclusion list" at top of settings, each opening its dialog on tap: view, edit or delete aliases; restore excluded items.
 - Version displayed in settings; tapping it opens the per-version changelog (French/English).
 - App language (system/French/English); when handwriting language is "Same as app", the offline model for that language is downloaded.
 - Clearing usage history asks for confirmation. Download button only appears when the offline model is not ready.
-- Permissions requested at the right time (contacts when enabling category / first launch, phone on first action).
-- No data sent; network only downloads the model and its updates.
+- Permissions requested at the right time (contacts when enabling category / first launch once only, denial remembered; phone on first action); lists reload when returning to the app.
+- No data sent or stored in the cloud; network only downloads the model and its updates.
 - Clear local usage history.
 
 ## P1 — implemented
 
-- Handwriting learning: tapping another candidate than the best corrects the glyph and remembers it; the corrected candidate rises in later recognitions.
+- Handwriting learning: tapping another candidate than the best corrects the glyph and remembers it; the corrected candidate rises in later recognitions; tapping the best ML Kit candidate again clears the correction.
 - Adjustable stroke width (2 to 14 dp, 0.5 dp steps), thin sliders for pause and stroke width.
 - Offline model management: ML Kit folder size displayed, model deletion, re-download.
 - Aliases per contact, app or setting (long-press a result) and alias list in settings; alias searched like the name.

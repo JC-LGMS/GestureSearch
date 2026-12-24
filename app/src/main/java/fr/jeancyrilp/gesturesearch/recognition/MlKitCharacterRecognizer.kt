@@ -11,7 +11,9 @@ import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModel
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizer
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions
 import com.google.mlkit.vision.digitalink.recognition.Ink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.Closeable
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -22,26 +24,43 @@ import kotlin.coroutines.resumeWithException
  */
 class MlKitCharacterRecognizer(
     private val languageTag: String = defaultLanguageTag(),
-) : CharacterRecognizer {
+) : CharacterRecognizer, Closeable {
 
     private val model: DigitalInkRecognitionModel by lazy { digitalInkModel(languageTag) }
 
     private var client: DigitalInkRecognizer? = null
 
-    override suspend fun prepare(): Result<Unit> = runCatching {
+    override suspend fun prepare(): Result<Unit> = try {
         val manager = RemoteModelManager.getInstance()
         if (manager.isModelDownloaded(model).await() != true) {
             manager.download(model, DownloadConditions.Builder().build()).await()
         }
+        client?.close()
         client = DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(model).build())
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
     }
 
-    override suspend fun recognize(strokes: List<Stroke>): Result<List<Candidate>> = runCatching {
+    override suspend fun recognize(strokes: List<Stroke>): Result<List<Candidate>> = try {
         val recognizer = client ?: error("prepare() doit être appelé avant recognize()")
         val result = recognizer.recognize(strokes.toInk()).await()
-        result.candidates
-            .map { Candidate(it.text, it.score ?: 0f) }
-            .sortedByDescending { it.score }
+        Result.success(
+            result.candidates
+                .map { Candidate(it.text, it.score ?: 0f) }
+                .sortedByDescending { it.score }
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
+    override fun close() {
+        client?.close()
+        client = null
     }
 }
 

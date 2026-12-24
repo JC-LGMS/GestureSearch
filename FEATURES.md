@@ -17,7 +17,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 
 ### Reconnaissance (moteur)
 - ML Kit Digital Ink Recognition, exécuté sur l'appareil (`fr.jeancyrilp.gesturesearch.recognition`).
-- Modèle linguistique téléchargé une fois (~ 20 Mo), avec état visible : préparation / prêt / échec. S'il est indisponible ou supprimé, la zone de dessin affiche le message et un lien « Télécharger le modèle » pour relancer le téléchargement.
+- Modèle linguistique téléchargé une fois (~ 20 Mo), avec état visible : préparation (zone de dessin bloquée avec message) / prêt / échec. S'il est indisponible ou supprimé, la zone de dessin affiche le message et un lien « Télécharger le modèle » pour relancer le téléchargement.
 - Plusieurs candidats par glyphe, avec un score ; toutes les interprétations plausibles d'un glyphe sont essayées par la recherche.
 - Langue d'écriture choisie dans les réglages (défaut : langue du système, repli `en-US`) parmi les langues ML Kit vérifiées.
 
@@ -43,7 +43,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 - Rôle d'assistant par défaut (bouton dans les réglages, Android 10+, si disponible).
 
 ### Réglages & vie privée
-- Réglages : pause, catégories de recherche en premier, épaisseur du trait, thème clair / sombre / système, langue d'écriture avec langue réellement utilisée par le modèle (ex. « Modèle utilisé : Français (fr-FR) »), gestion du modèle hors ligne, ascenseur visuel ; persistés et sauvegardés/restaurés avec la sauvegarde Android.
+- Réglages : pause, catégories de recherche en premier, épaisseur du trait, thème clair / sombre / système, langue d'écriture avec langue réellement utilisée par le modèle (ex. « Modèle utilisé : Français (fr-FR) »), gestion du modèle hors ligne, ascenseur visuel ; persistés localement et sauvegardés/restaurés uniquement par la sauvegarde manuelle (sauvegarde Android automatique désactivée).
 - Le bouton d'ouverture des réglages est une icône d'engrenage en haut à droite.
 - Sauvegarde / restauration manuelle complète (réglages, alias, historique d'usage, apprentissage, exclusions) dans un fichier texte via le sélecteur de fichiers Android, rétrocompatible avec les anciennes sauvegardes.
 - Version affichée dans les réglages ; un appui ouvre le changelog par version.
@@ -52,13 +52,13 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 - Sauvegarde / restauration : au clic sur Sauvegarder ou Restaurer, une fenêtre propose des cases à cocher pour choisir les éléments (réglages, alias, historique d'usage, apprentissage, exclusions).
 - « Liste des alias » et « Liste des exclusions » en tête des réglages, chacune ouvrant sa fenêtre au clic : voir, modifier/supprimer les alias ; réintégrer les éléments exclus.
 - Effacer l'historique d'usage demande une confirmation. Le bouton Télécharger n'apparaît que si le modèle hors ligne n'est pas prêt.
-- Permissions demandées au bon moment (contacts à l'activation de la catégorie / au premier lancement, téléphone à la première action).
-- Aucune donnée envoyée ; le réseau ne sert qu'à télécharger le modèle et ses mises à jour.
+- Permissions demandées au bon moment (contacts à l'activation de la catégorie / au premier lancement une seule fois, refus mémorisé ; téléphone à la première action) ; les listes se rechargent au retour dans l'application.
+- Aucune donnée envoyée ni sauvegardée dans le cloud ; le réseau ne sert qu'à télécharger le modèle et ses mises à jour.
 - Effacer l'historique d'usage local.
 
 ## P1 — implémenté
 
-- Apprentissage de l'écriture : appuyer sur un autre candidat que le meilleur corrige le glyphe et mémorise la correction ; le candidat corrigé remonte aux reconnaissances suivantes.
+- Apprentissage de l'écriture : appuyer sur un autre candidat que le meilleur corrige le glyphe et mémorise la correction ; le candidat corrigé remonte aux reconnaissances suivantes ; rechoisir le meilleur candidat ML Kit efface la correction.
 - Épaisseur du trait réglable (2 à 14 dp, pas de 0,5 dp).
 - Gestion du modèle hors ligne : taille du dossier ML Kit affichée, suppression du modèle, retéléchargement (bouton Télécharger masqué quand le modèle est prêt).
 - Alias par contact, appli ou réglage (appui long sur un résultat) ; l'alias est cherché comme le nom.

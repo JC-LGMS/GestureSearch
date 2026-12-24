@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,7 +45,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,9 @@ import androidx.compose.ui.unit.dp
 import fr.jeancyrilp.gesturesearch.recognition.formatModelSize
 import fr.jeancyrilp.gesturesearch.recognition.offlineModelSizeBytes
 import fr.jeancyrilp.gesturesearch.search.AliasEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private enum class BackupAction { Export, Import }
@@ -75,28 +79,40 @@ private enum class BackupAction { Export, Import }
 private data class LanguageOption(val tag: String, val label: String)
 
 // Modèles ML Kit Digital Ink disponibles pour ces langues (vérifiés dans l'identifiant de modèle).
-private val LANGUAGE_OPTIONS = listOf(
-    LanguageOption("", ""),
-    LanguageOption("fr-FR", "Français"),
-    LanguageOption("en-US", "English (US)"),
-    LanguageOption("en-GB", "English (UK)"),
-    LanguageOption("es-ES", "Español"),
-    LanguageOption("de-DE", "Deutsch"),
-    LanguageOption("it-IT", "Italiano"),
-    LanguageOption("pt-PT", "Português"),
-    LanguageOption("nl-NL", "Nederlands"),
-    LanguageOption("ar", "العربية"),
-    LanguageOption("hi", "हिन्दी"),
-    LanguageOption("zh-Hani", "中文"),
-    LanguageOption("ja", "日本語"),
-    LanguageOption("ko", "한국어"),
-    LanguageOption("tr-TR", "Türkçe"),
-    LanguageOption("sv-SE", "Svenska"),
-    LanguageOption("da", "Dansk"),
-    LanguageOption("fi", "Suomi"),
-    LanguageOption("cs", "Čeština"),
-    LanguageOption("el", "Ελληνικά"),
+private val LANGUAGE_LABELS = mapOf(
+    "" to "",
+    "fr-FR" to "Français",
+    "en-US" to "English (US)",
+    "en-GB" to "English (UK)",
+    "es-ES" to "Español",
+    "de-DE" to "Deutsch",
+    "it-IT" to "Italiano",
+    "pt-PT" to "Português",
+    "nl-NL" to "Nederlands",
+    "ar" to "العربية",
+    "hi" to "हिन्दी",
+    "zh-Hani" to "中文",
+    "ja" to "日本語",
+    "ko" to "한국어",
+    "tr-TR" to "Türkçe",
+    "sv-SE" to "Svenska",
+    "da" to "Dansk",
+    "fi" to "Suomi",
+    "cs" to "Čeština",
+    "el" to "Ελληνικά",
 )
+
+private val LANGUAGE_OPTIONS = WRITING_LANGUAGE_TAGS.map { tag ->
+    LanguageOption(tag, LANGUAGE_LABELS.getValue(tag))
+}
+
+private fun encodeBackupParts(parts: Set<BackupPart>): String =
+    parts.joinToString(",") { it.name }
+
+private fun parseBackupParts(value: String): Set<BackupPart> =
+    value.split(',').mapNotNull { name ->
+        BackupPart.entries.firstOrNull { it.name == name }
+    }.toSet()
 
 private val APP_LANGUAGE_OPTIONS = listOf(
     LanguageOption("", ""),
@@ -117,12 +133,14 @@ fun SettingsDialog(
     onRestoreBackup: (AppBackup) -> Unit,
     modelEpoch: Int,
     modelReady: Boolean,
+    modelPreparing: Boolean,
     onDownloadModel: () -> Unit,
     onDeleteModel: () -> Unit,
     onShowChangelog: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var languageMenu by remember { mutableStateOf(false) }
     var appLanguageMenu by remember { mutableStateOf(false) }
     var aliasListOpen by remember { mutableStateOf(false) }
@@ -134,8 +152,8 @@ fun SettingsDialog(
     var backupUsage by remember { mutableStateOf(true) }
     var backupLearning by remember { mutableStateOf(true) }
     var backupExclusions by remember { mutableStateOf(true) }
-    var pendingExportParts by remember { mutableStateOf(emptySet<BackupPart>()) }
-    var pendingRestoreParts by remember { mutableStateOf(emptySet<BackupPart>()) }
+    var pendingExportParts by rememberSaveable { mutableStateOf("") }
+    var pendingRestoreParts by rememberSaveable { mutableStateOf("") }
     var confirmClearUsage by remember { mutableStateOf(false) }
     fun currentBackupParts(): Set<BackupPart> = buildSet {
         if (backupSettings) add(BackupPart.Settings)
@@ -176,9 +194,13 @@ fun SettingsDialog(
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
+        val parts = parseBackupParts(pendingExportParts)
+        pendingExportParts = ""
         if (uri == null) return@rememberLauncherForActivityResult
-        val parts = pendingExportParts
-        if (parts.isEmpty()) return@rememberLauncherForActivityResult
+        if (parts.isEmpty()) {
+            Toast.makeText(context, R.string.settings_export_failed, Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
         val ok = runCatching {
             context.contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(encodeBackup(backupProvider(), parts).toByteArray())
@@ -193,23 +215,31 @@ fun SettingsDialog(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
+        val chosen = parseBackupParts(pendingRestoreParts)
+        pendingRestoreParts = ""
         if (uri == null) return@rememberLauncherForActivityResult
-        val chosen = pendingRestoreParts
-        if (chosen.isEmpty()) return@rememberLauncherForActivityResult
-        val backup = runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
-                decodeBackup(it.readText())
-            }
-        }.getOrNull()
-        if (backup == null) {
+        if (chosen.isEmpty()) {
             Toast.makeText(context, R.string.settings_import_failed, Toast.LENGTH_SHORT).show()
-        } else {
-            val partsToApply = backup.parts intersect chosen
-            if (partsToApply.isEmpty()) {
-                Toast.makeText(context, R.string.settings_restore_nothing, Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            val backup = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                        readBackupText(reader)?.let { decodeBackup(it) }
+                    }
+                }.getOrNull()
+            }
+            if (backup == null) {
+                Toast.makeText(context, R.string.settings_import_failed, Toast.LENGTH_SHORT).show()
             } else {
-                onRestoreBackup(backup.copy(parts = partsToApply))
-                Toast.makeText(context, R.string.settings_imported, Toast.LENGTH_SHORT).show()
+                val partsToApply = backup.parts intersect chosen
+                if (partsToApply.isEmpty()) {
+                    Toast.makeText(context, R.string.settings_restore_nothing, Toast.LENGTH_SHORT).show()
+                } else {
+                    onRestoreBackup(backup.copy(parts = partsToApply))
+                    Toast.makeText(context, R.string.settings_imported, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -249,7 +279,8 @@ fun SettingsDialog(
     val aliasToEdit = editingAlias
     if (aliasToEdit != null) {
         AliasEditDialog(
-            entry = aliasToEdit,
+            title = stringResource(R.string.alias_edit_title, aliasToEdit.label),
+            initial = aliasToEdit.alias,
             onSave = { alias ->
                 onSetAlias(aliasToEdit.id, alias)
                 editingAlias = null
@@ -329,10 +360,10 @@ fun SettingsDialog(
                         val parts = selected
                         backupChoice = null
                         if (action == BackupAction.Export) {
-                            pendingExportParts = parts
+                            pendingExportParts = encodeBackupParts(parts)
                             exportLauncher.launch("gesture-search-settings.txt")
                         } else {
-                            pendingRestoreParts = parts
+                            pendingRestoreParts = encodeBackupParts(parts)
                             importLauncher.launch(arrayOf("*/*"))
                         }
                     },
@@ -495,10 +526,19 @@ fun SettingsDialog(
 
                     Text(stringResource(R.string.settings_model_title))
                     Text(
-                        if (modelReady) {
-                            stringResource(R.string.settings_model_size, formatModelSize(modelSize))
-                        } else {
-                            stringResource(R.string.settings_model_none)
+                        when {
+                            modelReady -> stringResource(
+                                R.string.settings_model_size,
+                                formatModelSize(
+                                    modelSize,
+                                    LocalConfiguration.current.locales[0],
+                                    stringResource(R.string.model_unit_mb),
+                                    stringResource(R.string.model_unit_kb),
+                                    stringResource(R.string.model_unit_byte),
+                                ),
+                            )
+                            modelPreparing -> stringResource(R.string.settings_model_preparing)
+                            else -> stringResource(R.string.settings_model_none)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -508,7 +548,7 @@ fun SettingsDialog(
                             TextButton(onClick = onDeleteModel) {
                                 Text(stringResource(R.string.settings_model_delete))
                             }
-                        } else {
+                        } else if (!modelPreparing) {
                             TextButton(onClick = onDownloadModel) {
                                 Text(stringResource(R.string.settings_model_download))
                             }
@@ -832,15 +872,17 @@ private fun ExclusionsDialog(
 }
 
 @Composable
-private fun AliasEditDialog(
-    entry: AliasEntry,
+fun AliasEditDialog(
+    title: String,
+    initial: String,
     onSave: (String?) -> Unit,
     onDismiss: () -> Unit,
+    onExclude: (() -> Unit)? = null,
 ) {
-    var text by remember(entry.id) { mutableStateOf(entry.alias) }
+    var text by remember(title, initial) { mutableStateOf(initial) }
     LocalizedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.alias_edit_title, entry.label)) },
+        title = { Text(title) },
         text = {
             Column {
                 OutlinedTextField(
@@ -849,11 +891,21 @@ private fun AliasEditDialog(
                     label = { Text(stringResource(R.string.alias_field)) },
                     singleLine = true,
                 )
-                TextButton(onClick = {
-                    onSave(null)
-                    onDismiss()
-                }) {
-                    Text(stringResource(R.string.alias_remove))
+                if (initial.isNotBlank()) {
+                    TextButton(onClick = {
+                        onSave(null)
+                        onDismiss()
+                    }) {
+                        Text(stringResource(R.string.alias_remove))
+                    }
+                }
+                if (onExclude != null) {
+                    TextButton(onClick = {
+                        onExclude()
+                        onDismiss()
+                    }) {
+                        Text(stringResource(R.string.exclude_action))
+                    }
                 }
             }
         },

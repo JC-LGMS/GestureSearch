@@ -82,6 +82,12 @@
     <string name="settings_model_title">Offline model</string>
     <string name="settings_model_size">Size: %1$s</string>
     <string name="settings_model_none">No model downloaded</string>
+    <string name="settings_model_preparing">Downloading the model…</string>
+    <string name="model_delete_failed">Could not delete the model</string>
+    <string name="model_unit_mb">MB</string>
+    <string name="model_unit_kb">KB</string>
+    <string name="model_unit_byte">B</string>
+    <string name="contacts_permission_denied">Contacts permission denied: enable it in system settings.</string>
     <string name="settings_model_download">Download</string>
     <string name="settings_model_delete">Delete model</string>
     <string name="settings_categories">Search categories</string>
@@ -103,7 +109,7 @@
     <string name="alias_hint">Long-press a result to give it an alias</string>
     <string name="alias_title">Alias for “%1$s”</string>
     <string name="alias_field">Alias</string>
-    <string name="alias_label">Alias: %1$s</string>
+    <string name="alias_label_prefix">Alias: </string>
     <string name="alias_save">Save</string>
     <string name="alias_remove">Remove alias</string>
     <string name="shortcut_search">Search</string>
