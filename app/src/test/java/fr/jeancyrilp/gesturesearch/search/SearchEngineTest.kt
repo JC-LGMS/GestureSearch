@@ -186,6 +186,18 @@ class SearchEngineTest {
     }
 
     @Test
+    fun `un alias deja normalise est utilise tel quel`() {
+        val items = listOf(contact("1", "Jean Dupont"), contact("2", "Marie"))
+        val results = SearchEngine.search(
+            items = items,
+            glyphs = listOf(glyph('m'), glyph('a')),
+            usageCount = { 0 },
+            normalizedAliasOf = { id -> if (id == "contact:1") "maman" else null },
+        )
+        assertEquals(listOf("Jean Dupont", "Marie"), results.map { it.label })
+    }
+
+    @Test
     fun `un numero de contact affiche son libelle si demande`() {
         val mobile = ContactNumber("0612345678", "Mobile", "+33612345678")
         val sansLibelle = ContactNumber("0123456789")

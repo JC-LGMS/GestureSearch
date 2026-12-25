@@ -8,14 +8,14 @@
 |-------|----------------|
 | `GlyphSegmenterTest` | Grouping close strokes, closing a glyph after a pause, exact pause bound, draining with `take()`. |
 | `GestureClassifierTest` | Left swipe (delete), up swipe (space); right swipe and horizontal left→right stroke kept as glyph; down swipe, short, curved or slow stroke kept as glyph. |
-| `SearchEngineTest` | Case/accent/punctuation normalisation, label normalised once at creation, multiple glyph interpretations, prefix > word start > contains, frequency then alphabetical, space-separated words, empty query, unknown glyph, result limit, ML Kit candidate extraction (letters and letter groups), contact number label display, messaging URI construction and normalised number priority, cancelled search stopping early, multiple letters without pause as one string, alias search, learning promotes corrected candidate (letter or word) while keeping the original top ML Kit candidate, long ambiguous query without combinatorial blow-up, handwriting confusions O↔0, I↔L↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9, bold highlight ranges (accents, confusions, letter groups, punctuation). |
-| `SettingsBackupTest` | Pause 10 ms steps and 200-1500 ms bounds, stroke width 0.5 dp step, full settings round-trip, partial backup/restore by parts (settings, aliases, usage, learning, exclusions), backward compatible old backup, whitespace/comments tolerance, bounded file reading, rejection of incomplete, out-of-range, invalid boolean/theme/unsupported writing language/app-language/part/usage/learning/exclusion entries. |
+| `SearchEngineTest` | Case/accent/punctuation normalisation, label normalised once at creation, multiple glyph interpretations, prefix > word start > contains, frequency then alphabetical, space-separated words, empty query, unknown glyph, result limit, ML Kit candidate extraction (letters and letter groups), contact number label display, messaging URI construction and normalised number priority, cancelled search stopping early, multiple letters without pause as one string, alias search (raw or already normalised), learning promotes corrected candidate (letter or word) while keeping the original top ML Kit candidate, long ambiguous query without combinatorial blow-up, handwriting confusions O↔0, I↔L↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9, bold highlight ranges (accents, confusions, letter groups, punctuation). |
+| `SettingsBackupTest` | Pause 10 ms steps and 200-1500 ms bounds, stroke width 0.5 dp step, writing language uniqueness/consistency, full settings round-trip, partial backup/restore by parts (settings, aliases, usage, learning, exclusions), backward compatible old backup, whitespace/comments tolerance, bounded file reading, rejection of incomplete, out-of-range, invalid boolean/theme/unsupported writing language/app-language/part/usage/learning/exclusion entries. |
 | `ModelManagerTest` | Human-readable model sizes with locale and units (Mo/Ko/o, MB/KB/B). |
 | `ChangelogTest` | Reading `## x.y` versions and `- ...` lines, ignoring text outside versions. |
 
 ### Instrumented tests
 
-`SmokeTest` launches `MainActivity` with `ActivityScenario` and checks it does not finish immediately. `UiFlowsTest` (Compose UI) checks default onboarding, alias dialog save/exclude, and settings model-preparing state.
+`SmokeTest` launches `MainActivity` with `ActivityScenario` and checks it does not finish immediately. `UiFlowsTest` (Compose UI) checks default onboarding, alias dialog save/exclude, settings model-preparing state and ready state (total size + Delete button). `SettingsStoreTest` checks deleted-model language persistence across two `SettingsStore` instances.
 
 Command: `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (device or emulator connected; on this machine use headless `Pixel_Test` on port 5556 with `ANDROID_SERIAL=emulator-5556`). Espresso/runner test versions are pinned to recent alphas to stay compatible with API 37 (Espresso 3.5 fails on `InputManager.getInstance`).
 
@@ -140,7 +140,7 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 |----|-------|----------|
 | F-60 | Set stroke width to 10 dp, draw. | Thicker stroke, value persists. |
 | F-61 | Open offline model section when ready. | Size displayed, only "Delete model" offered (no Download). |
-| F-62 | Tap "Delete model". | Size drops, main says "Model deleted", recognition stops; section shows "Download". |
+| F-62 | Tap "Delete model", then restart the app. | Size drops, main says "Model deleted", recognition stops; after restart deleted state remains without automatic download; section shows "Download". |
 | F-63 | Tap "Download" online. | "Preparing model…" then home title, recognition works again. |
 | F-63c | Open settings. | "Alias list" and "Exclusion list" first and separated; light separators between blocks; scrollbar flush right; thin pause/stroke sliders functional. |
 | F-64 | Tap another candidate than best. | Query uses chosen candidate; later similar recognition ranks it first. |

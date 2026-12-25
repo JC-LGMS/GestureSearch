@@ -4,6 +4,7 @@ package fr.jeancyrilp.gesturesearch
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.StringReader
 
@@ -98,6 +99,15 @@ class SettingsBackupTest {
             ),
             decodeBackup(text)?.settings,
         )
+    }
+
+    @Test
+    fun `les langues d ecriture sont uniques et coherentes`() {
+        assertEquals(WRITING_LANGUAGE_OPTIONS.size, WRITING_LANGUAGE_TAGS.size)
+        assertEquals(WRITING_LANGUAGE_TAGS.size, WRITING_LANGUAGE_TAGS.distinct().size)
+        assertEquals(WRITING_LANGUAGE_TAGS, WRITING_LANGUAGE_OPTIONS.map { it.first })
+        assertTrue(WRITING_LANGUAGE_OPTIONS.first().first.isEmpty())
+        assertTrue(WRITING_LANGUAGE_OPTIONS.drop(1).all { it.second.isNotBlank() })
     }
 
     @Test

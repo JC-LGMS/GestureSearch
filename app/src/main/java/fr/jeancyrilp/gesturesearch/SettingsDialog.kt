@@ -79,32 +79,9 @@ private enum class BackupAction { Export, Import }
 
 private data class LanguageOption(val tag: String, val label: String)
 
-// Modèles ML Kit Digital Ink disponibles pour ces langues (vérifiés dans l'identifiant de modèle).
-private val LANGUAGE_LABELS = mapOf(
-    "" to "",
-    "fr-FR" to "Français",
-    "en-US" to "English (US)",
-    "en-GB" to "English (UK)",
-    "es-ES" to "Español",
-    "de-DE" to "Deutsch",
-    "it-IT" to "Italiano",
-    "pt-PT" to "Português",
-    "nl-NL" to "Nederlands",
-    "ar" to "العربية",
-    "hi" to "हिन्दी",
-    "zh-Hani" to "中文",
-    "ja" to "日本語",
-    "ko" to "한국어",
-    "tr-TR" to "Türkçe",
-    "sv-SE" to "Svenska",
-    "da" to "Dansk",
-    "fi" to "Suomi",
-    "cs" to "Čeština",
-    "el" to "Ελληνικά",
-)
-
-private val LANGUAGE_OPTIONS = WRITING_LANGUAGE_TAGS.map { tag ->
-    LanguageOption(tag, LANGUAGE_LABELS.getValue(tag))
+// Langues et libellés viennent de WRITING_LANGUAGE_OPTIONS (SettingsStore).
+private val LANGUAGE_OPTIONS = WRITING_LANGUAGE_OPTIONS.map { (tag, label) ->
+    LanguageOption(tag, label)
 }
 
 private fun encodeBackupParts(parts: Set<BackupPart>): String =
@@ -202,16 +179,20 @@ fun SettingsDialog(
             Toast.makeText(context, R.string.settings_export_failed, Toast.LENGTH_SHORT).show()
             return@rememberLauncherForActivityResult
         }
-        val ok = runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(encodeBackup(backupProvider(), parts).toByteArray())
-            } ?: error("flux nul")
-        }.isSuccess
-        Toast.makeText(
-            context,
-            if (ok) R.string.settings_exported else R.string.settings_export_failed,
-            Toast.LENGTH_SHORT,
-        ).show()
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(encodeBackup(backupProvider(), parts).toByteArray())
+                    } ?: error("flux nul")
+                }.isSuccess
+            }
+            Toast.makeText(
+                context,
+                if (ok) R.string.settings_exported else R.string.settings_export_failed,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -255,6 +236,8 @@ fun SettingsDialog(
         ?: effectiveModelTag
     val scrollState = rememberScrollState()
     var viewportHeightPx by remember { mutableStateOf(0) }
+    var pauseDraft by remember(settings.pauseMs) { mutableStateOf(settings.pauseMs.toFloat()) }
+    var strokeDraft by remember(settings.strokeWidthDp) { mutableStateOf(settings.strokeWidthDp) }
 
     if (confirmClearUsage) {
         LocalizedAlertDialog(
@@ -436,10 +419,16 @@ fun SettingsDialog(
                     )
                     SettingsSeparator()
 
-                    Text(stringResource(R.string.settings_pause, settings.pauseMs.toInt()))
+                    Text(stringResource(R.string.settings_pause, snapPauseMs(pauseDraft).toInt()))
                     ThinSlider(
-                        value = settings.pauseMs.toFloat(),
-                        onValueChange = { onSettingsChange(settings.copy(pauseMs = snapPauseMs(it))) },
+                        value = pauseDraft,
+                        onValueChange = { pauseDraft = snapPauseMs(it).toFloat() },
+                        onValueChangeFinished = {
+                            val newPause = snapPauseMs(pauseDraft)
+                            if (newPause != settings.pauseMs) {
+                                onSettingsChange(settings.copy(pauseMs = newPause))
+                            }
+                        },
                         valueRange = SettingsStore.MIN_PAUSE_MS.toFloat()..SettingsStore.MAX_PAUSE_MS.toFloat(),
                     )
                     SettingsSeparator()
@@ -462,10 +451,16 @@ fun SettingsDialog(
                     )
                     SettingsSeparator()
 
-                    Text(stringResource(R.string.settings_stroke_width, settings.strokeWidthDp))
+                    Text(stringResource(R.string.settings_stroke_width, strokeDraft))
                     ThinSlider(
-                        value = settings.strokeWidthDp,
-                        onValueChange = { onSettingsChange(settings.copy(strokeWidthDp = snapStrokeWidthDp(it))) },
+                        value = strokeDraft,
+                        onValueChange = { strokeDraft = snapStrokeWidthDp(it) },
+                        onValueChangeFinished = {
+                            val newStroke = snapStrokeWidthDp(strokeDraft)
+                            if (newStroke != settings.strokeWidthDp) {
+                                onSettingsChange(settings.copy(strokeWidthDp = newStroke))
+                            }
+                        },
                         valueRange = SettingsStore.MIN_STROKE_WIDTH_DP..SettingsStore.MAX_STROKE_WIDTH_DP,
                     )
                     SettingsSeparator()
@@ -619,12 +614,14 @@ private fun ThinSlider(
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier,
+    onValueChangeFinished: () -> Unit = {},
 ) {
     val fraction = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start))
         .coerceIn(0f, 1f)
     val activeColor = MaterialTheme.colorScheme.primary
     val inactiveColor = activeColor.copy(alpha = 0.24f)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -646,6 +643,7 @@ private fun ThinSlider(
                         update(change.position.x)
                         change.consume()
                     }
+                    currentOnValueChangeFinished()
                 }
             },
     ) {

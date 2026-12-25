@@ -8,11 +8,31 @@ import java.io.Reader
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** Tags de modèles d'écriture proposés dans les réglages et acceptés par la restauration. */
-val WRITING_LANGUAGE_TAGS = listOf(
-    "", "fr-FR", "en-US", "en-GB", "es-ES", "de-DE", "it-IT", "pt-PT", "nl-NL",
-    "ar", "hi", "zh-Hani", "ja", "ko", "tr-TR", "sv-SE", "da", "fi", "cs", "el",
+/** Langues d'écriture proposées (tag BCP 47 -> libellé) ; source unique pour les réglages et la restauration. */
+val WRITING_LANGUAGE_OPTIONS: List<Pair<String, String>> = listOf(
+    "" to "",
+    "fr-FR" to "Français",
+    "en-US" to "English (US)",
+    "en-GB" to "English (UK)",
+    "es-ES" to "Español",
+    "de-DE" to "Deutsch",
+    "it-IT" to "Italiano",
+    "pt-PT" to "Português",
+    "nl-NL" to "Nederlands",
+    "ar" to "العربية",
+    "hi" to "हिन्दी",
+    "zh-Hani" to "中文",
+    "ja" to "日本語",
+    "ko" to "한국어",
+    "tr-TR" to "Türkçe",
+    "sv-SE" to "Svenska",
+    "da" to "Dansk",
+    "fi" to "Suomi",
+    "cs" to "Čeština",
+    "el" to "Ελληνικά",
 )
+
+val WRITING_LANGUAGE_TAGS: List<String> = WRITING_LANGUAGE_OPTIONS.map { it.first }
 
 enum class ThemeMode { System, Light, Dark }
 
@@ -90,6 +110,16 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_CONTACTS_ASKED, true).apply()
     }
 
+    /** Langues dont l'utilisateur a supprimé le modèle : ne pas les retélécharger automatiquement. */
+    fun deletedModelLanguages(): Set<String> =
+        prefs.getStringSet(KEY_DELETED_MODELS, emptySet())?.toSet() ?: emptySet()
+
+    fun setModelDeleted(languageTag: String, deleted: Boolean) {
+        val updated = deletedModelLanguages().toMutableSet()
+        if (deleted) updated += languageTag else updated -= languageTag
+        prefs.edit().putStringSet(KEY_DELETED_MODELS, updated).apply()
+    }
+
     companion object {
         const val PAUSE_SHORT_MS = 350L
         const val PAUSE_MEDIUM_MS = 500L
@@ -113,6 +143,7 @@ class SettingsStore(context: Context) {
         private const val KEY_ONBOARDING = "onboarding_done"
         private const val KEY_APP_LANGUAGE = "app_language_tag"
         private const val KEY_CONTACTS_ASKED = "contacts_permission_asked"
+        private const val KEY_DELETED_MODELS = "deleted_models"
     }
 }
 

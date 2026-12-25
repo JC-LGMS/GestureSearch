@@ -3,12 +3,19 @@
 package fr.jeancyrilp.gesturesearch
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.ContactsContract
 import android.util.LruCache
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -118,6 +125,7 @@ import fr.jeancyrilp.gesturesearch.search.loadApps
 import fr.jeancyrilp.gesturesearch.search.loadContacts
 import fr.jeancyrilp.gesturesearch.search.loadInstalledMessagingApps
 import fr.jeancyrilp.gesturesearch.search.loadSettingShortcuts
+import fr.jeancyrilp.gesturesearch.search.normalizeText
 import fr.jeancyrilp.gesturesearch.search.openMessagingApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -166,7 +174,7 @@ fun SearchScreen(
     val iconCache = remember { LruCache<String, ImageBitmap>(64) }
 
     var modelState by remember { mutableStateOf(ModelState.Preparing) }
-    var deletedLanguage by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletedLanguages by remember { mutableStateOf(settingsStore.deletedModelLanguages()) }
     var modelRetry by remember { mutableStateOf(0) }
     var modelEpoch by remember { mutableStateOf(0) }
     var glyphs by remember { mutableStateOf(emptyList<GlyphSlot>()) }
@@ -192,14 +200,16 @@ fun SearchScreen(
     var contacts by remember { mutableStateOf(emptyList<SearchItem.Contact>()) }
     var apps by remember { mutableStateOf(emptyList<SearchItem.App>()) }
     var messagingApps by remember { mutableStateOf(emptyList<MessagingApp>()) }
-    var catalogReload by remember { mutableStateOf(0) }
-    var pendingCall by remember { mutableStateOf<String?>(null) }
+    var contactsReload by remember { mutableStateOf(0) }
+    var appsReload by remember { mutableStateOf(0) }
+    var contactsGranted by remember { mutableStateOf(hasReadContacts(context)) }
+    var pendingCall by rememberSaveable { mutableStateOf<String?>(null) }
 
     val contactsPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) toast(context, R.string.contacts_permission_denied)
-        catalogReload++
+        contactsGranted = granted
     }
 
     val callPermissionLauncher = rememberLauncherForActivityResult(
@@ -228,28 +238,71 @@ fun SearchScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        var firstResume = true
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (firstResume) firstResume = false else catalogReload++
+                contactsGranted = hasReadContacts(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    DisposableEffect(context, settings.contactsEnabled, contactsGranted) {
+        if (!settings.contactsEnabled || !contactsGranted) {
+            onDispose { }
+        } else {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    contactsReload++
+                }
+            }
+            val registered = runCatching {
+                context.contentResolver.registerContentObserver(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    true,
+                    observer,
+                )
+            }.isSuccess
+            onDispose {
+                if (registered) {
+                    runCatching { context.contentResolver.unregisterContentObserver(observer) }
+                }
+            }
+        }
+    }
+
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                appsReload++
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        val registered = runCatching {
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        }.isSuccess
+        onDispose {
+            if (registered) runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+
     LaunchedEffect(settings.pauseMs) {
         segmenter.maxGapMs = settings.pauseMs
     }
 
-    LaunchedEffect(recognizer, deletedLanguage, modelRetry) {
+    LaunchedEffect(recognizer, deletedLanguages, modelRetry) {
         pauseJob?.cancel()
         cancelAllRecognitions()
         clearCandidates()
         segmenter.take()
         pending = emptyList()
         glyphs = emptyList()
-        if (deletedLanguage == effectiveLanguage) {
+        if (effectiveLanguage in deletedLanguages) {
             modelState = ModelState.Deleted
             return@LaunchedEffect
         }
@@ -272,15 +325,15 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(context, settings.contactsEnabled, catalogReload) {
-        contacts = if (settings.contactsEnabled && hasReadContacts(context)) {
+    LaunchedEffect(context, settings.contactsEnabled, contactsGranted, contactsReload) {
+        contacts = if (settings.contactsEnabled && contactsGranted) {
             withContext(Dispatchers.IO) { loadContacts(context) }
         } else {
             emptyList()
         }
     }
 
-    LaunchedEffect(context, settings.appsEnabled, catalogReload) {
+    LaunchedEffect(context, settings.appsEnabled, appsReload) {
         apps = if (settings.appsEnabled) {
             withContext(Dispatchers.IO) { loadApps(context) }
         } else {
@@ -288,7 +341,7 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(context, catalogReload) {
+    LaunchedEffect(context, appsReload) {
         messagingApps = withContext(Dispatchers.IO) { loadInstalledMessagingApps(context) }
     }
 
@@ -475,31 +528,37 @@ fun SearchScreen(
     }
 
     fun downloadModel() {
-        deletedLanguage = null
+        deletedLanguages = deletedLanguages - effectiveLanguage
+        settingsStore.setModelDeleted(effectiveLanguage, false)
         modelRetry++
     }
 
     val queryGlyphs = glyphs.mapNotNull { it.query }
-    val allItems = buildList {
-        addAll(contacts)
-        addAll(apps)
-        if (settings.settingsEnabled) addAll(settingShortcuts)
+    val allItems = remember(contacts, apps, settings.settingsEnabled, settingShortcuts) {
+        buildList {
+            addAll(contacts)
+            addAll(apps)
+            if (settings.settingsEnabled) addAll(settingShortcuts)
+        }
     }
     val aliasMap = remember(aliasVersion) { aliasStore.all() }
+    val normalizedAliasMap = remember(aliasMap) {
+        aliasMap.mapValues { (_, alias) -> normalizeText(alias) }
+    }
     val usageCounts = remember(usageVersion) { usageStore.all() }
     val exclusionMap = remember(excludeVersion) { exclusionStore.all() }
     var results by remember { mutableStateOf(emptyList<SearchItem>()) }
     val searchableItems = remember(allItems, exclusionMap) {
         allItems.filterNot { it.id in exclusionMap }
     }
-    LaunchedEffect(searchableItems, queryGlyphs, aliasMap, usageCounts) {
+    LaunchedEffect(searchableItems, queryGlyphs, normalizedAliasMap, usageCounts) {
         delay(40)
         results = withContext(Dispatchers.Default) {
             SearchEngine.search(
                 items = searchableItems,
                 glyphs = queryGlyphs,
                 usageCount = { usageCounts[it] ?: 0 },
-                aliasOf = { aliasMap[it] },
+                normalizedAliasOf = { normalizedAliasMap[it] },
                 isCancelled = { !isActive },
             )
         }
@@ -794,7 +853,8 @@ fun SearchScreen(
                 val language = effectiveLanguage
                 scope.launch {
                     if (deleteOfflineModel(language).isSuccess) {
-                        deletedLanguage = language
+                        settingsStore.setModelDeleted(language, true)
+                        deletedLanguages = deletedLanguages + language
                         modelEpoch++
                     } else {
                         toast(context, R.string.model_delete_failed)
@@ -913,6 +973,29 @@ private fun searchTitle(contacts: Boolean, apps: Boolean, settings: Boolean): St
     }
 }
 
+private fun decodeContactPhoto(context: Context, uri: Uri, targetPx: Int): ImageBitmap? {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    runCatching {
+        resolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
+    }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sampleSize = 1
+    while (bounds.outWidth / (sampleSize * 2) >= targetPx &&
+        bounds.outHeight / (sampleSize * 2) >= targetPx
+    ) {
+        sampleSize *= 2
+    }
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    return runCatching {
+        resolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, options)?.asImageBitmap()
+        }
+    }.getOrNull()
+}
+
 @Composable
 private fun ResultLeadingIcon(
     item: SearchItem,
@@ -938,11 +1021,11 @@ private fun ResultLeadingIcon(
                     return@produceState
                 }
                 val loaded = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(Uri.parse(item.photoUri))?.use { stream ->
-                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                        }
-                    }.getOrNull()
+                    decodeContactPhoto(
+                        context,
+                        Uri.parse(photoKey.removePrefix("contact:")),
+                        iconSizePx,
+                    )
                 }
                 if (loaded != null) iconCache.put(photoKey, loaded)
                 value = loaded

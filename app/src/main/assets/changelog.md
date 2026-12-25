@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29
+- Modèle supprimé : la suppression est mémorisée entre les relances (aucun retéléchargement automatique avant un appui explicite sur Télécharger).
+- Appel en attente conservé pendant une rotation de l'écran lors de la demande de permission téléphone.
+- Réglages : curseurs avec valeur locale et sauvegarde au relâchement (plus de réécritures/catalogue reconstruits à chaque pas) ; export de sauvegarde hors thread principal.
+- Contacts : rechargement via `ContentObserver` (contacts) et broadcast de paquets (applis/messagerie) au lieu de tout relire à chaque retour ; photos de contact sous-échantillonnées dans le cache LRU.
+- Langues d'écriture à source unique, alias normalisés une fois par version, tests unitaires et instrumentés ajoutés (`SettingsStoreTest`, état prêt des réglages).
+
 ## 0.28
 - Tests instrumentés automatisés : smoke test de démarrage (`SmokeTest`) et tests Compose UI des dialogues (`UiFlowsTest` : onboarding par défaut, enregistrement/exclusion d'alias, réglages en préparation de modèle), exécutés sur émulateur API 37.
 

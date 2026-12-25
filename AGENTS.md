@@ -40,8 +40,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   sans fenêtre. Installer : `:app:installDebug` ou `adb install -r`.
 - Tests unitaires JVM : `GlyphSegmenterTest`, `GestureClassifierTest`, `SearchEngineTest`
   (dont `matchedRanges`), `SettingsBackupTest`, `ModelManagerTest`, `ChangelogTest`.
-  Tests instrumentés `SmokeTest` (démarrage) et `UiFlowsTest` (Compose UI : onboarding, alias, réglages en préparation)
-  via `:app:connectedDebugAndroidTest` ; dépendances Espresso/runner épinglées en alpha pour API 37.
+  Tests instrumentés `SmokeTest` (démarrage), `UiFlowsTest` (Compose UI : onboarding, alias, réglages en préparation/prêt) et
+  `SettingsStoreTest` (persistance des modèles supprimés) via `:app:connectedDebugAndroidTest` ;
+  dépendances Espresso/runner épinglées en alpha pour API 37.
   Pas de tests UI Compose de bout en bout (dessin/contacts/SAF/widget) (voir `TESTS.md` / `TESTS.en.md`).
 - Lint : pas de `disable` propre à PressIA ici ; le projet passe `lintDebug` sans erreur.
   Les dialogues Compose ont leur propre contexte : utiliser `LocalizedAlertDialog`, pas
@@ -117,15 +118,17 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   matche aussi les confusions O↔0, i↔l↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9 et calcule
   `matchedRanges` pour la mise en gras des résultats (accents/ponctuation compris).
   `SearchItem.normalizedLabel` est précalculé à la création ; `SearchScreen` mémoïse des
-  instantanés alias/usage/exclusions par version pour éviter les lectures SharedPreferences
-  par élément et par requête.
+  instantanés alias/usage/exclusions par version (alias normalisés une fois) pour éviter les
+  lectures SharedPreferences par élément et par requête.
 - Modèle ML Kit téléchargé à la demande (`RemoteModelManager`) ; taille du dossier mesurée
   dans `files/mlkit_digital_ink_recognition` ; bouton Télécharger affiché seulement si le
   modèle n'est pas prêt, Supprimer sinon. Modèle `Preparing` : zone de dessin bloquée avec
   message et bouton Télécharger masqué dans les réglages. Modèle `Failed` ou `Deleted` : la
   zone de dessin affiche le message et un lien souligné « Télécharger le modèle » qui appelle
   `downloadModel()`. Fermer les `DigitalInkRecognizer` (`DisposableEffect`) ; `prepare()`
-  ferme l'ancien client. Suppression suivie par langue (`deletedLanguage`).
+  ferme l'ancien client. Suppression suivie par langue et persistée dans `SettingsStore`
+  (`deletedModelLanguages`/`setModelDeleted`, clé `deleted_models`) : pas de retéléchargement
+  automatique au redémarrage, effacée seulement par le bouton Télécharger.
 - Apprentissage : `LearningStore` mémorise les corrections `top>choisi` (chaînes possibles
   de plusieurs lettres) ; les candidats corrigés remontent à score égal, `QueryGlyph.originalTop`
   garde le meilleur candidat ML Kit d'origine et rechoisir ce candidat efface la correction.
@@ -137,8 +140,11 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   repli sur l'accueil affiche un toast. La liste des numéros est affichée avec libellé dès
   qu'un contact en a plusieurs ou dans le choix du numéro.
 - Permissions contacts : demande automatique au plus une fois (`contacts_permission_asked`),
-  à nouveau sur activation explicite du switch ; listes contacts/applis rechargées sur `ON_RESUME`.
-  Reconnaissances suivies par id de glyphe et annulées/ignorées si le glyphe a disparu.
+  à nouveau sur activation explicite du switch. Contacts rechargés via `ContentObserver` et
+  changement de permission au retour ; applis/messagerie via broadcast `PACKAGE_*` (pas de
+  relecture complète à chaque `ON_RESUME`). Reconnaissances suivies par id de glyphe et
+  annulées/ignorées si le glyphe a disparu. Curseurs pause/épaisseur : brouillon local commité
+  au relâchement (`onValueChangeFinished`), `allItems` mémoïsé ; photos contact sous-échantillonnées.
 
 ## Réglages, sauvegarde et langues
 
@@ -156,7 +162,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   `allowBackup=false` + `dataExtractionRules` (exclusion totale `<cloud-backup>`, `<device-transfer>`
   inclut tout pour autoriser le transfert appareil-à-appareil) + `backup_rules.xml` (`fullBackupContent`) ; lecture bornée
   (`readBackupText`, 1 M caractères) hors thread principal, parties choisies en
-  `rememberSaveable`, `language_tag` validé contre `WRITING_LANGUAGE_TAGS`.
+  `rememberSaveable`, `language_tag` validé contre `WRITING_LANGUAGE_TAGS`. Langues d'écriture :
+  liste unique `WRITING_LANGUAGE_OPTIONS` (tag -> libellé) dans `SettingsStore`, réutilisée par
+  les réglages et testée (`SettingsBackupTest`).
 - « Effacer l'historique d'usage » demande une confirmation.
 - Langue de l'application (`""`/`fr`/`en`) : `ProvideAppLocale` crée un `ContextWrapper` avec
   la locale choisie ; tous les `AlertDialog` doivent passer par `LocalizedAlertDialog`
@@ -185,7 +193,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
 ## Limites connues / à ne pas « corriger » sans demande
 
-- Tests instrumentés `SmokeTest` + `UiFlowsTest` (Compose UI) sur `Pixel_Test` headless (`emulator-5556`, `connectedDebugAndroidTest`) ; vérifications manuelles sur `Pixel_10` (captures + adb) ; pas de tests de bout en bout du dessin/contacts/SAF/widget.
+- Tests instrumentés `SmokeTest` + `UiFlowsTest` + `SettingsStoreTest` sur `Pixel_Test` headless (`emulator-5556`, `connectedDebugAndroidTest`) ; vérifications manuelles sur `Pixel_10` (captures + adb) ; pas de tests de bout en bout du dessin/contacts/SAF/widget.
 - `P2` (voir `FEATURES.md`) : IME manuscrit, lanceur/assistant en surimpression, défilement
   au doigt pendant le dessin, exclusion avancée par profils, annonces TalkBack.
 - Release R8 non testée sur appareil faute de place/installation séparée (signature

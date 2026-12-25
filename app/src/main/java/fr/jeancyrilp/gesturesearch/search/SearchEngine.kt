@@ -103,6 +103,7 @@ object SearchEngine {
         limit: Int = 40,
         aliasOf: (String) -> String? = { null },
         isCancelled: () -> Boolean = { false },
+        normalizedAliasOf: (String) -> String? = { null },
     ): List<SearchItem> {
         val tokens = splitTokens(glyphs)
         if (glyphs.isNotEmpty() && tokens.isEmpty()) return emptyList()
@@ -115,9 +116,10 @@ object SearchEngine {
                 1
             } else {
                 val labelPriority = matchPriority(tokens, label)
-                val aliasPriority = aliasOf(item.id)?.let { alias ->
-                    normalizeText(alias).takeIf { it.isNotEmpty() }?.let { matchPriority(tokens, it) }
-                }
+                val aliasPriority = (
+                    normalizedAliasOf(item.id)
+                        ?: aliasOf(item.id)?.let { normalizeText(it) }
+                    )?.takeIf { it.isNotEmpty() }?.let { matchPriority(tokens, it) }
                 listOfNotNull(labelPriority, aliasPriority).minOrNull() ?: continue
             }
             ranked += Ranked(item, priority, usageCount(item.id), label)

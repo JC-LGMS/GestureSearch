@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29
+- Deleted model: deletion is remembered across restarts (no automatic re-download until explicit Download tap).
+- Pending call kept across screen rotation during phone permission request.
+- Settings: sliders use a local draft saved on release (no catalog rebuild/prefs write on every step); backup export moved off main thread.
+- Contacts: reload via `ContentObserver` (contacts) and package broadcast (apps/messaging) instead of full reload on every resume; contact photos downsampled in LRU cache.
+- Single source for writing languages, aliases normalised once per version, added unit/instrumented tests (`SettingsStoreTest`, settings ready state).
+
 ## 0.28
 - Automated instrumented tests: startup smoke test (`SmokeTest`) and Compose UI dialog tests (`UiFlowsTest`: default onboarding, alias save/exclude, settings model-preparing state), run on an API 37 emulator.
 

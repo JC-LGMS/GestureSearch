@@ -4,6 +4,7 @@ package fr.jeancyrilp.gesturesearch
 
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -101,5 +102,36 @@ class UiFlowsTest {
         }
         composeRule.onNodeWithText("Téléchargement du modèle", substring = true).assertExists()
         composeRule.onNodeWithText("Télécharger").assertDoesNotExist()
+    }
+
+    @Test
+    fun settingsReadyModelShowsTotalSizeAndDeleteButton() {
+        composeRule.setContent {
+            ProvideAppLocale(SettingsStore.APP_LANGUAGE_FRENCH) {
+                SettingsDialog(
+                    settings = SettingsSnapshot(),
+                    onSettingsChange = {},
+                    onClearUsage = {},
+                    aliases = emptyList(),
+                    onSetAlias = { _, _ -> },
+                    exclusions = emptyList(),
+                    onRestoreExclusion = {},
+                    backupProvider = { AppBackup() },
+                    onRestoreBackup = {},
+                    modelEpoch = 0,
+                    modelReady = true,
+                    modelPreparing = false,
+                    onDownloadModel = {},
+                    onDeleteModel = {},
+                    onShowChangelog = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Taille totale", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Supprimer le modèle").assertExists()
     }
 }
