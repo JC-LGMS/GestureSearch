@@ -23,7 +23,7 @@ Une ligne = un piège ou une règle qui ne se devine pas dans le code.
 ## Machine, build et tests
 
 ```powershell
-$env:JAVA_HOME = "$env:LOCALAPPDATA\Temp\opencode\tools\jdk-17.0.21+9"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat :app:compileDebugKotlin --console=plain --offline
 .\gradlew.bat :app:testDebugUnitTest --console=plain --offline
@@ -32,8 +32,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat :app:lintDebug           --console=plain --offline
 ```
 
-- JDK 17 : `%LOCALAPPDATA%\Temp\opencode\tools\jdk-17.0.21+9` (le `jbr` d'Android Studio est
-  un JDK 25 que Gradle 9.9 ne pilote pas). SDK Android : `%LOCALAPPDATA%\Android\Sdk`.
+- JDK : `C:\Program Files\Android\Android Studio\jbr` (JDK 25, piloté par Gradle 9.9.1) ;
+  le JDK 17 `%LOCALAPPDATA%\Temp\opencode\tools\jdk-17.0.21+9` convient aussi s'il fournit `javac`.
+  SDK Android : `%LOCALAPPDATA%\Android\Sdk`.
 - Émulateur de test : `Pixel_10` (`emulator-5554`, vérifications manuelles), AVD dédié aux tests
   instrumentés `Pixel_Test` (`emulator-5556`, `-no-window`, headless) : lancer
   `connectedDebugAndroidTest` avec `ANDROID_SERIAL=emulator-5556` après avoir démarré `Pixel_Test`
@@ -202,9 +203,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
 ## Limites connues / à ne pas « corriger » sans demande
 
-- Tests instrumentés `SmokeTest` + `UiFlowsTest` + `SettingsStoreTest` sur `Pixel_Test` headless (`emulator-5556`, `connectedDebugAndroidTest`) ; vérifications manuelles sur `Pixel_10` (captures + adb) ; pas de tests de bout en bout du dessin/contacts/SAF/widget.
+- Tests instrumentés `SmokeTest` + `UiFlowsTest` + `SettingsStoreTest` + `UsageStoreTest` sur `Pixel_Test` headless (`emulator-5556`, `connectedDebugAndroidTest`) ; vérifications manuelles sur `Pixel_10` (captures + adb) ; pas de tests de bout en bout du dessin/contacts/SAF/widget.
 - `P2` (voir `FEATURES.md`) : IME manuscrit, lanceur/assistant en surimpression, défilement
   au doigt pendant le dessin, exclusion avancée par profils, annonces TalkBack.
-- Release R8 non testée sur appareil faute de place/installation séparée (signature
-  différente de la debug) ; sauvegarder `gesturesearch-release.keystore` et
-  `keystore.properties`.
+- Release R8 : testée sur AVD `Pixel_Test` (versions 0.23–0.24), pas d'installation sur appareil
+  physique (signature release distincte de la debug) ; sauvegarder `gesturesearch-release.keystore`
+  et `keystore.properties`.

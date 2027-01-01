@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.35
+- Aide intégrée mise à jour (fiche contact au toucher, boutons Appeler/Message et applis, appui long alias/exclusion/reset utilisation) ; documentation de tests et de build actualisée.
+
 ## 0.34
 - Appui long sur un résultat déjà ouvert : nouveau bouton « Remettre l'utilisation à 0 » pour effacer son compteur de fréquence d'ouverture (sans toucher aux alias ni exclusions).
 

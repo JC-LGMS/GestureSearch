@@ -18,7 +18,7 @@ Dépôt public : https://github.com/JC-LGMS/GestureSearch — releases : https:/
 ## Build
 
 ```powershell
-$env:JAVA_HOME = "$env:LOCALAPPDATA\Temp\opencode\tools\jdk-17.0.21+9"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat :app:testDebugUnitTest --console=plain --offline
 .\gradlew.bat :app:assembleDebug      --console=plain --offline

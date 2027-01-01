@@ -22,7 +22,7 @@ Commande : `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (appar
 Commande :
 
 ```powershell
-$env:JAVA_HOME = "$env:LOCALAPPDATA\Temp\opencode\tools\jdk-17.0.21+9"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat :app:testDebugUnitTest --console=plain
 ```
@@ -136,8 +136,8 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 | ID | Étapes | Attendu |
 |----|--------|---------|
-| F-50 | Ouvrir Réglages. | « v0.23 » est affichée en haut à droite, sur la ligne du titre « Réglages », dans une taille plus petite. |
-| F-51 | Appuyer sur la version. | Le changelog s'ouvre et liste 0.23, 0.22, 0.21, 0.20, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 puis 0.1 avec leurs changements (en français ou en anglais selon la langue de l'application). |
+| F-50 | Ouvrir Réglages. | La version actuelle (par exemple « v0.35 ») est affichée en haut à droite, sur la ligne du titre « Réglages », dans une taille plus petite. |
+| F-51 | Appuyer sur la version. | Le changelog s'ouvre et liste toutes les versions depuis la version actuelle jusqu'à 0.1 avec leurs changements (en français ou en anglais selon la langue de l'application). |
 | F-80 | Ouvrir l'application. | Le séparateur entre les résultats et la zone de dessin est un bandeau orange dégradé de 4 dp (couleurs du fond de l'icône). |
 | F-52 | Fermer le changelog puis les réglages. | Retour à l'écran de recherche sans perte de la requête en cours. |
 | F-53 | Appui long sur l'icône de l'appli. | Raccourci « Rechercher » visible et fonctionnel. |
@@ -163,6 +163,7 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 | F-69 | Sauvegarder avec réglages, alias, usage, apprentissage et exclusions, tout modifier, restaurer. | Tout revient : réglages (dont épaisseur et langue), alias, classement par fréquence, candidat appris, exclusions. |
 | F-70 | Ouvrir « Liste des alias » dans les réglages, modifier un alias puis en supprimer un. | La liste montre tous les alias définis avec leur élément ; « Modifier » enregistre le nouveau texte, « Supprimer » retire l'alias, la recherche suit. |
 | F-71 | Appui long sur un résultat, « Exclure des recherches ». Puis Réglages, cliquer sur « Liste des exclusions » (placée sous « Liste des alias »), « Réintégrer ». | La fenêtre des exclusions s'ouvre au clic ; le résultat y figure et revient dans les recherches après « Réintégrer ». |
+| F-71b | Ouvrir plusieurs fois un résultat, puis appui long et « Remettre l'utilisation à 0 ». | Le compteur d'ouverture de cet élément est effacé (le classement par fréquence repart à zéro) ; alias, exclusion et apprentissage inchangés ; le bouton n'apparaît pas si l'élément n'a jamais été ouvert. |
 | F-74 | Dessiner une lettre pendant qu'une reconnaissance précédente met à jour les résultats. | Le trait reste visible sous le doigt et la lettre complète est reconnue (le geste n'est plus interrompu). |
 | F-75 | Ouvrir « Liste des exclusions » avec un contact, une appli et un réglage exclus. | Chaque ligne indique la catégorie sous le libellé : Contact, Application ou Réglage. |
 | F-76 | Ouvrir les réglages, regarder les champs « Langue de l'application » et « Langue d'écriture ». | Ce sont des champs encadrés avec libellé, valeur et flèche ; le menu ouvert coche l'option sélectionnée. |

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.35
+- Updated in-app help (contact card on tap, Call/Message buttons and apps, long-press alias/exclusion/usage reset); build and test documentation refreshed.
+
 ## 0.34
 - Long-press on an already opened result: new "Reset usage to zero" button clears its opening frequency counter (aliases and exclusions untouched).
 

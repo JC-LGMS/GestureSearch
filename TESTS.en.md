@@ -22,7 +22,7 @@ Command: `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (device 
 Command:
 
 ```powershell
-$env:JAVA_HOME = "$env:LOCALAPPDATA\Temp\opencode\tools\jdk-17.0.21+9"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat :app:testDebugUnitTest --console=plain
 ```
@@ -120,6 +120,7 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 | F-66 | Long-press item with alias, remove alias. | Alias gone, no longer found by alias. |
 | F-70 | Open "Alias list" in settings, edit then delete an alias. | All aliases listed with their item; Edit saves, Delete removes, search follows. |
 | F-71 | Long-press a result, "Exclude from searches"; then Settings, tap "Exclusion list" (below "Alias list"), "Restore". | Exclusion dialog opens on tap; item is listed and returns to search after Restore. |
+| F-71b | Open a result several times, then long-press and "Reset usage to zero". | Opening counter for this item is cleared (frequency ranking resets); alias, exclusion and learning untouched; button hidden if never opened. |
 | F-74 | Draw a letter while a previous recognition updates the results. | Ink stays visible under the finger and the full letter is recognised (gesture not interrupted). |
 
 ### Backup / restore
@@ -154,8 +155,8 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 | ID | Steps | Expected |
 |----|-------|----------|
-| F-50 | Open settings. | "v0.23" shown top right on the "Settings" title line, smaller size. |
-| F-51 | Tap version. | Changelog opens listing 0.23 down to 0.1 with changes, in French or English according to app language. |
+| F-50 | Open settings. | Current version (e.g. "v0.35") shown top right on the "Settings" title line, smaller size. |
+| F-51 | Tap version. | Changelog opens listing all versions from current down to 0.1 with changes, in French or English according to app language. |
 | F-63d | Delete model or start offline, then look at the drawing area. | Shows "The handwriting model was deleted / is unavailable" and an underlined "Download model" link; Space/Clear buttons are hidden. Tapping the link restarts preparation/download and recognition works again. |
 | F-80 | Open the app. | The divider between results and the drawing area is a 4 dp orange gradient band (icon background colours). |
 | F-79 | Draw the stem of a "B", lift, put the finger down for the first bowl and hold longer than the pause before moving. | Search does not fire while the finger is down; it waits for release and recognises both strokes together. |
