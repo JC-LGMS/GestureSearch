@@ -35,6 +35,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -925,7 +926,10 @@ fun SearchScreen(
                                     number.display(includeLabel = true),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
-                                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
                                     TextButton(onClick = {
                                         contactChoice = null
                                         openNumber(choice.contact, ContactMode.Message, number.number)

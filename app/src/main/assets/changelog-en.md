@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.32
+- Message chooser: installed providers (SMS, WhatsApp, Signal, Telegram, Snapchat) wrap onto multiple lines (`FlowRow`) instead of being hidden off-screen in a horizontal scroll; Telegram and Snapchat remain visible.
+
 ## 0.31
 - Added icons for Call and Message actions, number chooser, and messaging providers (SMS, WhatsApp, Signal, Telegram, Snapchat).
 

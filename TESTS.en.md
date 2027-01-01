@@ -111,7 +111,7 @@ HTML report: `app\build\reports\tests\testDebugUnitTest\index.html`.
 |----|-------|----------|
 | F-31 | Tap a single-number contact without phone permission. | Permission asked; if denied dialer opens with number; drawn query is cleared. |
 | F-32 | With permission, tap single-number contact. | Call starts directly and drawn query is cleared. |
-| F-33 | Tap multi-number contact. | Number chooser with Android label (Mobile, Work…), then call; Message lists each number with label and offers SMS and installed apps; after action query is cleared. |
+| F-33 | Tap multi-number contact. | Number chooser with Android label (Mobile, Work…), then call; Message lists each number with label and offers SMS and all installed apps (wrapped onto lines, Telegram/Snapchat visible); after action query is cleared. |
 | F-33b | Tap header buttons. | Gear opens settings; help icon opens explanation dialog. |
 | F-34/35/36 | Tap Message / app / setting. | SMS app, app, matching Android settings open (Message lists installed messaging apps when present; Snapchat copies the number and toasts; query cleared after call/message choice). |
 | F-37 | Deny contacts permission at first launch. | No contacts shown, apps/settings work, no crash. |

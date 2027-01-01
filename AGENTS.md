@@ -188,6 +188,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   image IA sans crédits disponibles.
 - Icônes vectorielles : actions `ic_call`/`ic_message`, fournisseurs `ic_provider_*`
   (WhatsApp, Signal, Telegram, Snapchat), teintées par `Icon` ; ne pas utiliser d'images IA.
+  Les boutons fournisseurs (SMS + applis) sont dans un `FlowRow` pour que tous restent visibles
+  (Telegram/Snapchat ne doivent pas sortir de l'écran).
 - Widget unique `SearchWidgetProvider` (`res/xml/widget_search_info.xml`), redimensionnable
   horizontalement 1×1 → 2×1, fond `widget_background.xml` = même dégradé orange que
   l'icône. Ne pas recréer deux providers identiques.
