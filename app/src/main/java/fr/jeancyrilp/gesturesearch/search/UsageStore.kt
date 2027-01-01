@@ -14,6 +14,10 @@ class UsageStore(context: Context) {
         prefs.edit().putInt(id, count(id) + 1).apply()
     }
 
+    fun reset(id: String) {
+        prefs.edit().remove(id).apply()
+    }
+
     fun all(): Map<String, Int> =
         prefs.all.mapNotNull { (key, value) -> (value as? Int)?.takeIf { it > 0 }?.let { key to it } }.toMap()
 

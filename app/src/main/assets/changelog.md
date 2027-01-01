@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.34
+- Appui long sur un résultat déjà ouvert : nouveau bouton « Remettre l'utilisation à 0 » pour effacer son compteur de fréquence d'ouverture (sans toucher aux alias ni exclusions).
+
 ## 0.33
 - Un appui sur le nom d'un contact ouvre sa fiche Android ; les boutons « Appeler » et « Message » conservent les actions directes (appel, choix du numéro et du fournisseur).
 

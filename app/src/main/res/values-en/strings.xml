@@ -103,6 +103,8 @@
     <string name="settings_clear_usage">Clear usage history</string>
     <string name="settings_set_assistant">Set as assistant</string>
     <string name="usage_cleared">History cleared</string>
+    <string name="usage_reset_action">Reset usage to zero</string>
+    <string name="usage_reset_done">Usage history reset for this item</string>
     <string name="settings_version">v%1$s</string>
     <string name="changelog_title">Changelog</string>
     <string name="dialog_close">Close</string>

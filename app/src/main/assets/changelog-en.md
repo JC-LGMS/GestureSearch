@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.34
+- Long-press on an already opened result: new "Reset usage to zero" button clears its opening frequency counter (aliases and exclusions untouched).
+
 ## 0.33
 - Tapping a contact's name opens its Android contact card; "Call" and "Message" buttons keep direct actions (call, number and provider chooser).
 

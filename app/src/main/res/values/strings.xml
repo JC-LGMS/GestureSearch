@@ -103,6 +103,8 @@
     <string name="settings_clear_usage">Effacer l\'historique d\'usage</string>
     <string name="settings_set_assistant">Définir comme assistant</string>
     <string name="usage_cleared">Historique effacé</string>
+    <string name="usage_reset_action">Remettre l\'utilisation à 0</string>
+    <string name="usage_reset_done">Historique d\'utilisation remis à 0 pour cet élément</string>
     <string name="settings_version">v%1$s</string>
     <string name="changelog_title">Changelog</string>
     <string name="dialog_close">Fermer</string>

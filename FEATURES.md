@@ -62,7 +62,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 - Apprentissage de l'écriture : appuyer sur un autre candidat que le meilleur corrige le glyphe et mémorise la correction ; le candidat corrigé remonte aux reconnaissances suivantes ; rechoisir le meilleur candidat ML Kit efface la correction.
 - Épaisseur du trait réglable (2 à 14 dp, pas de 0,5 dp).
 - Gestion du modèle hors ligne : taille totale des modèles hors ligne affichée, suppression du modèle courant (mémorisée jusqu'au téléchargement explicite), retéléchargement (bouton Télécharger masqué quand le modèle est prêt).
-- Alias par contact, appli ou réglage (appui long sur un résultat) ; l'alias est cherché comme le nom.
+- Alias par contact, appli ou réglage (appui long sur un résultat) ; l'alias est cherché comme le nom. L'appui long permet aussi de remettre à 0 la fréquence d'ouverture de l'élément s'il a déjà été utilisé (sans toucher aux alias/exclusions).
 - Interface multilingue français / anglais (suit la langue du système ou le réglage « Langue de l'application », `values-en`).
 - Widget unique redimensionnable de 1×1 à 2×1 horizontalement, fond dégradé orange de l'icône.
 - Exclusions des recherches et liste des alias modifiables/supprimables dans les réglages.

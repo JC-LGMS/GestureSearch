@@ -15,7 +15,7 @@
 
 ### Tests instrumentés
 
-`SmokeTest` lance `MainActivity` avec `ActivityScenario` et vérifie qu'elle ne se termine pas immédiatement. `UiFlowsTest` (Compose UI) vérifie l'onboarding par défaut, l'enregistrement et l'exclusion depuis le dialogue d'alias, l'état « préparation du modèle » et l'état prêt (taille totale + bouton Supprimer) des réglages. `SettingsStoreTest` vérifie la persistance de la suppression d'un modèle entre deux instances de `SettingsStore`.
+`SmokeTest` lance `MainActivity` avec `ActivityScenario` et vérifie qu'elle ne se termine pas immédiatement. `UiFlowsTest` (Compose UI) vérifie l'onboarding par défaut, l'enregistrement, l'exclusion et la remise à zéro d'utilisation depuis le dialogue d'alias, l'état « préparation du modèle » et l'état prêt (taille totale + bouton Supprimer) des réglages. `SettingsStoreTest` vérifie la persistance de la suppression d'un modèle entre deux instances de `SettingsStore`. `UsageStoreTest` vérifie la remise à zéro d'un compteur d'usage.
 
 Commande : `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (appareil ou émulateur connecté ; sur cette machine, utiliser `Pixel_Test` sans fenêtre sur le port 5556 avec `ANDROID_SERIAL=emulator-5556`). Les versions Espresso/runner de test sont épinglées en alpha récentes pour rester compatibles avec l'API 37 (Espresso 3.5 échoue sur `InputManager.getInstance`).
 

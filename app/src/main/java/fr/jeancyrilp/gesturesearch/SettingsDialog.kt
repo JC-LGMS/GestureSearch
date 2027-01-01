@@ -886,6 +886,7 @@ fun AliasEditDialog(
     onSave: (String?) -> Unit,
     onDismiss: () -> Unit,
     onExclude: (() -> Unit)? = null,
+    onResetUsage: (() -> Unit)? = null,
 ) {
     var text by remember(title, initial) { mutableStateOf(initial) }
     LocalizedAlertDialog(
@@ -905,6 +906,14 @@ fun AliasEditDialog(
                         onDismiss()
                     }) {
                         Text(stringResource(R.string.alias_remove))
+                    }
+                }
+                if (onResetUsage != null) {
+                    TextButton(onClick = {
+                        onResetUsage()
+                        onDismiss()
+                    }) {
+                        Text(stringResource(R.string.usage_reset_action))
                     }
                 }
                 if (onExclude != null) {

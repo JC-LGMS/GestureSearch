@@ -62,7 +62,7 @@ Everything happens on the device; no account, no ads.
 - Handwriting learning: tapping another candidate than the best corrects the glyph and remembers it; the corrected candidate rises in later recognitions; tapping the best ML Kit candidate again clears the correction.
 - Adjustable stroke width (2 to 14 dp, 0.5 dp steps), thin sliders for pause and stroke width.
 - Offline model management: total offline models size displayed, current model deletion (remembered until explicit download), re-download.
-- Aliases per contact, app or setting (long-press a result) and alias list in settings; alias searched like the name.
+- Aliases per contact, app or setting (long-press a result) and alias list in settings; alias searched like the name. Long-press also offers "Reset usage to zero" for an already used item (aliases/exclusions untouched).
 - Bilingual French / English UI (system language or app language setting, `values-en`).
 - Single widget resizable from 1×1 to 2×1 horizontally, orange gradient background matching the icon.
 - Search exclusions with settings list to restore items.

@@ -891,6 +891,15 @@ fun SearchScreen(
                 exclusionStore.exclude(item.id, item.label)
                 excludeVersion++
             },
+            onResetUsage = if ((usageCounts[item.id] ?: 0) > 0) {
+                {
+                    usageStore.reset(item.id)
+                    usageVersion++
+                    toast(context, R.string.usage_reset_done)
+                }
+            } else {
+                null
+            },
             onDismiss = { aliasItem = null },
         )
     }

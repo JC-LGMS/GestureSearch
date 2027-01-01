@@ -77,6 +77,28 @@ class UiFlowsTest {
     }
 
     @Test
+    fun aliasDialogCanResetUsage() {
+        var reset = false
+        var dismissed = false
+        composeRule.setContent {
+            ProvideAppLocale(SettingsStore.APP_LANGUAGE_FRENCH) {
+                AliasEditDialog(
+                    title = "Alias pour Bob",
+                    initial = "",
+                    onSave = {},
+                    onDismiss = { dismissed = true },
+                    onResetUsage = { reset = true },
+                )
+            }
+        }
+        composeRule.onNodeWithText("Remettre l'utilisation à 0").performClick()
+        composeRule.runOnIdle {
+            assertTrue(reset)
+            assertTrue(dismissed)
+        }
+    }
+
+    @Test
     fun settingsPreparingModelShowsMessageWithoutDownloadButton() {
         composeRule.setContent {
             ProvideAppLocale(SettingsStore.APP_LANGUAGE_FRENCH) {

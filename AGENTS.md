@@ -41,8 +41,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   Installer : `:app:installDebug` ou `adb install -r`.
 - Tests unitaires JVM : `GlyphSegmenterTest`, `GestureClassifierTest`, `SearchEngineTest`
   (dont `matchedRanges`), `SettingsBackupTest`, `ModelManagerTest`, `ChangelogTest`.
-  Tests instrumentés `SmokeTest` (démarrage), `UiFlowsTest` (Compose UI : onboarding, alias, réglages en préparation/prêt) et
-  `SettingsStoreTest` (persistance des modèles supprimés) via `:app:connectedDebugAndroidTest` ;
+  Tests instrumentés `SmokeTest` (démarrage), `UiFlowsTest` (Compose UI : onboarding, alias/exclusion/reset usage, réglages en préparation/prêt), `SettingsStoreTest` (persistance des modèles supprimés) et `UsageStoreTest` (reset d'usage) via `:app:connectedDebugAndroidTest` ;
   dépendances Espresso/runner épinglées en alpha pour API 37.
   Pas de tests UI Compose de bout en bout (dessin/contacts/SAF/widget) (voir `TESTS.md` / `TESTS.en.md`).
 - Lint : pas de `disable` propre à PressIA ici ; le projet passe `lintDebug` sans erreur.
@@ -117,6 +116,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   passe par `openNumber`/`openMessaging`, qui appellent `resetSearch()` pour vider la requête.
   Un appui sur la ligne/nom d'un contact passe par `openContactCard()` (ACTION_VIEW sur
   `contactUri`) sans vider la recherche ; les boutons Appeler/Message gardent `openContact()`.
+  Appui long : `AliasEditDialog` propose aussi `onResetUsage` (`UsageStore.reset(id)`, seulement
+  si le compteur est > 0) qui remet la fréquence d'ouverture à zéro sans toucher au reste.
 - Plusieurs lettres sans pause forment un seul `QueryGlyph` : les candidats ML Kit sont des
   `String` (une ou plusieurs lettres), normalisés sans accent/ponctuation. `SearchEngine`
   matche aussi les confusions O↔0, i↔l↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9 et calcule
