@@ -236,6 +236,17 @@ fun SearchScreen(
         recognitionJobs.clear()
     }
 
+    fun resetSearch() {
+        pauseJob?.cancel()
+        pauseJob = null
+        cancelAllRecognitions()
+        clearCandidates()
+        segmenter.take()
+        pending = emptyList()
+        glyphs = emptyList()
+        activePoints.clear()
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -368,11 +379,13 @@ fun SearchScreen(
 
     fun openNumber(contact: SearchItem.Contact, mode: ContactMode, number: String) {
         recordUse(contact.id)
+        resetSearch()
         if (mode == ContactMode.Call) callNumber(number) else smsNumber(number)
     }
 
     fun openMessaging(contact: SearchItem.Contact, app: MessagingApp, number: ContactNumber) {
         recordUse(contact.id)
+        resetSearch()
         val copied = app == MessagingApp.Snapchat && runCatching {
             val clipboard = context.getSystemService(ClipboardManager::class.java)
             clipboard?.setPrimaryClip(ClipData.newPlainText("phone", number.number))
@@ -468,13 +481,7 @@ fun SearchScreen(
     }
 
     fun clearAll() {
-        pauseJob?.cancel()
-        pauseJob = null
-        cancelAllRecognitions()
-        clearCandidates()
-        segmenter.take()
-        pending = emptyList()
-        glyphs = emptyList()
+        resetSearch()
     }
 
     fun chooseCandidate(candidate: Candidate) {

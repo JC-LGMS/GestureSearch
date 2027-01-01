@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.30
+- After a call or choosing a messaging provider (SMS, WhatsApp, Signal, Telegram, Snapchat), the drawn query and candidates are reset for the next search.
+
 ## 0.29
 - Deleted model: deletion is remembered across restarts (no automatic re-download until explicit Download tap).
 - Pending call kept across screen rotation during phone permission request.

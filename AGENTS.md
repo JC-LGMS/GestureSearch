@@ -37,7 +37,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 - Émulateur de test : `Pixel_10` (`emulator-5554`, vérifications manuelles), AVD dédié aux tests
   instrumentés `Pixel_Test` (`emulator-5556`, `-no-window`, headless) : lancer
   `connectedDebugAndroidTest` avec `ANDROID_SERIAL=emulator-5556` après avoir démarré `Pixel_Test`
-  sans fenêtre. Installer : `:app:installDebug` ou `adb install -r`.
+  sans fenêtre et attendu ~20 s après `sys.boot_completed=1` (sinon crash d'instrumentation transitoire).
+  Installer : `:app:installDebug` ou `adb install -r`.
 - Tests unitaires JVM : `GlyphSegmenterTest`, `GestureClassifierTest`, `SearchEngineTest`
   (dont `matchedRanges`), `SettingsBackupTest`, `ModelManagerTest`, `ChangelogTest`.
   Tests instrumentés `SmokeTest` (démarrage), `UiFlowsTest` (Compose UI : onboarding, alias, réglages en préparation/prêt) et
@@ -112,7 +113,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   du tracé. `GlyphSegmenter.maxGapMs` suit le réglage (pas de 10 ms, 200–1500 ms).
 - Gestes : glisser vers la gauche = effacer la dernière lettre ; vers le haut = espace. Un
   trait horizontal gauche → droite reste une écriture (ne pas le transformer en « tout
-  effacer », le bouton Effacer sert à ça).
+  effacer », le bouton Effacer sert à ça). Un appel ou le choix d'un fournisseur de message
+  passe par `openNumber`/`openMessaging`, qui appellent `resetSearch()` pour vider la requête.
 - Plusieurs lettres sans pause forment un seul `QueryGlyph` : les candidats ML Kit sont des
   `String` (une ou plusieurs lettres), normalisés sans accent/ponctuation. `SearchEngine`
   matche aussi les confusions O↔0, i↔l↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9 et calcule

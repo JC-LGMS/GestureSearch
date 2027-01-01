@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.30
+- Après un appel ou le choix d'un fournisseur de message (SMS, WhatsApp, Signal, Telegram, Snapchat), la requête dessinée et les candidats sont réinitialisés pour la recherche suivante.
+
 ## 0.29
 - Modèle supprimé : la suppression est mémorisée entre les relances (aucun retéléchargement automatique avant un appui explicite sur Télécharger).
 - Appel en attente conservé pendant une rotation de l'écran lors de la demande de permission téléphone.
