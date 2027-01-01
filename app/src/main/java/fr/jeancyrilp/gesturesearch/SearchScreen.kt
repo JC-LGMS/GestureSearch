@@ -402,19 +402,21 @@ fun SearchScreen(
         }
     }
 
+    fun openContactCard(contact: SearchItem.Contact) {
+        recordUse(contact.id)
+        runCatching {
+            context.startActivity(
+                android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(contact.contactUri),
+                )
+            )
+        }.onFailure { toast(context, R.string.error_open) }
+    }
+
     fun openContact(contact: SearchItem.Contact, mode: ContactMode) {
         when {
-            contact.numbers.isEmpty() -> {
-                recordUse(contact.id)
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(contact.contactUri),
-                        )
-                    )
-                }.onFailure { toast(context, R.string.error_open) }
-            }
+            contact.numbers.isEmpty() -> openContactCard(contact)
             contact.numbers.size == 1 && (mode == ContactMode.Call || messagingApps.isEmpty()) ->
                 openNumber(contact, mode, contact.numbers[0].number)
             else -> contactChoice = ContactChoice(contact, mode)
@@ -423,7 +425,7 @@ fun SearchScreen(
 
     fun openItem(item: SearchItem) {
         when (item) {
-            is SearchItem.Contact -> openContact(item, ContactMode.Call)
+            is SearchItem.Contact -> openContactCard(item)
             is SearchItem.App -> {
                 recordUse(item.id)
                 val intent = context.packageManager.getLaunchIntentForPackage(item.packageName)

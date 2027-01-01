@@ -115,6 +115,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   trait horizontal gauche → droite reste une écriture (ne pas le transformer en « tout
   effacer », le bouton Effacer sert à ça). Un appel ou le choix d'un fournisseur de message
   passe par `openNumber`/`openMessaging`, qui appellent `resetSearch()` pour vider la requête.
+  Un appui sur la ligne/nom d'un contact passe par `openContactCard()` (ACTION_VIEW sur
+  `contactUri`) sans vider la recherche ; les boutons Appeler/Message gardent `openContact()`.
 - Plusieurs lettres sans pause forment un seul `QueryGlyph` : les candidats ML Kit sont des
   `String` (une ou plusieurs lettres), normalisés sans accent/ponctuation. `SearchEngine`
   matche aussi les confusions O↔0, i↔l↔1, S↔5, B↔8, Z↔2, G↔Q↔6↔9 et calcule

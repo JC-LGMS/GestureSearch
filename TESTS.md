@@ -109,9 +109,10 @@ Rapport HTML : `app\build\reports\tests\testDebugUnitTest\index.html`.
 
 | ID | Étapes | Attendu |
 |----|--------|---------|
-| F-31 | Refuser/ne pas avoir la permission téléphone, appuyer sur un contact à un seul numéro. | Demande de permission ; si refusée, le clavier téléphonique s'ouvre avec le numéro ; la requête dessinée est effacée. |
-| F-32 | Permission téléphone accordée, appuyer sur un contact à un seul numéro. | L'appel démarre directement et la requête dessinée est effacée. |
-| F-33 | Appuyer sur un contact à plusieurs numéros. | Choix du numéro avec libellé Android (Mobile, Travail…), puis appel ; le bouton Message liste chaque numéro avec libellé et propose SMS et toutes les applis installées (retour à la ligne, Telegram/Snapchat visibles) ; après l'action, la requête est effacée. |
+| F-31 | Refuser/ne pas avoir la permission téléphone, appuyer sur « Appeler » pour un contact à un seul numéro. | Demande de permission ; si refusée, le clavier téléphonique s'ouvre avec le numéro ; la requête dessinée est effacée. |
+| F-32 | Appuyer sur le nom d'un contact. | La fiche Android du contact s'ouvre ; retour à la recherche sans perte de la requête. |
+| F-32b | Permission téléphone accordée, appuyer sur « Appeler » pour un contact à un seul numéro. | L'appel démarre directement et la requête dessinée est effacée. |
+| F-33 | Appuyer sur « Appeler » pour un contact à plusieurs numéros. | Choix du numéro avec libellé Android (Mobile, Travail…), puis appel ; le bouton Message liste chaque numéro avec libellé et propose SMS et toutes les applis installées (retour à la ligne, Telegram/Snapchat visibles) ; après l'action, la requête est effacée. |
 | F-33b | Chercher avec le bouton d'en-tête. | C'est une icône d'engrenage (sans texte visible) qui ouvre les réglages ; à côté, une icône d'aide ouvre un écran expliquant le fonctionnement. |
 | F-34 | Appuyer sur « Message » sur une ligne contact avec numéro unique. | L'appli de messagerie s'ouvre vers le numéro (ou choix SMS/WhatsApp/Signal/Telegram/Snapchat si des applis sont installées ; Snapchat copie le numéro et un toast signale l'ouverture sans conversation) ; la requête est effacée après le choix. |
 | F-35 | Appuyer sur une appli dans la liste. | L'appli s'ouvre. |

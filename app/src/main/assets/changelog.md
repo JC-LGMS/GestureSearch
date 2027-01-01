@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33
+- Un appui sur le nom d'un contact ouvre sa fiche Android ; les boutons « Appeler » et « Message » conservent les actions directes (appel, choix du numéro et du fournisseur).
+
 ## 0.32
 - Choix du message : les fournisseurs installés (SMS, WhatsApp, Signal, Telegram, Snapchat) passent sur plusieurs lignes (`FlowRow`) au lieu d'être masqués hors écran dans un défilement horizontal ; Telegram et Snapchat restent visibles.
 

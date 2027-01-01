@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33
+- Tapping a contact's name opens its Android contact card; "Call" and "Message" buttons keep direct actions (call, number and provider chooser).
+
 ## 0.32
 - Message chooser: installed providers (SMS, WhatsApp, Signal, Telegram, Snapchat) wrap onto multiple lines (`FlowRow`) instead of being hidden off-screen in a horizontal scroll; Telegram and Snapchat remain visible.
 

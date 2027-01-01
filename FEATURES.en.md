@@ -33,7 +33,7 @@ Everything happens on the device; no account, no ads.
 - Live ink under the finger and gesture protected from recompositions: result updates while drawing no longer break the current letter.
 
 ### Actions
-- Tap a contact with one number calls directly (phone permission asked on first call, fallback to dialer if denied).
+- Tap a contact name opens its Android contact card; the "Call" button calls directly a single-number contact (phone permission asked on first call, fallback to dialer if denied).
 - Contact with several numbers: the chooser shows the Android label of each number (Mobile, Work…) and lets you call the chosen number.
 - "Call" and "Message" buttons on a contact row, with phone and chat-bubble icons; Message offers SMS and, when installed, WhatsApp, Signal, Telegram and Snapchat with their icon (chat by number for WhatsApp, Signal and Telegram; Snapchat opens the app after copying the number, with a message when chat deep link is unavailable).
 - After a call or choosing a messaging provider, the drawn query is reset for the next search.
