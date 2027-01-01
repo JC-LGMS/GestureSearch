@@ -908,6 +908,12 @@ fun SearchScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_call),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(number.display(includeLabel = true))
                             }
                         }
@@ -924,6 +930,12 @@ fun SearchScreen(
                                         contactChoice = null
                                         openNumber(choice.contact, ContactMode.Message, number.number)
                                     }) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_message),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
                                         Text(stringResource(R.string.action_sms))
                                     }
                                     for (app in messagingApps) {
@@ -931,6 +943,12 @@ fun SearchScreen(
                                             contactChoice = null
                                             openMessaging(choice.contact, app, number)
                                         }) {
+                                            Icon(
+                                                painter = painterResource(messagingAppIconRes(app)),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
                                             Text(app.displayName)
                                         }
                                     }
@@ -1186,10 +1204,33 @@ private fun ResultRow(
         }
         if (item is SearchItem.Contact) {
             val contact = item
-            TextButton(onClick = { onCall(contact) }) { Text(stringResource(R.string.action_call)) }
-            TextButton(onClick = { onMessage(contact) }) { Text(stringResource(R.string.action_message)) }
+            TextButton(onClick = { onCall(contact) }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_call),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.action_call))
+            }
+            TextButton(onClick = { onMessage(contact) }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_message),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.action_message))
+            }
         }
     }
+}
+
+private fun messagingAppIconRes(app: MessagingApp): Int = when (app) {
+    MessagingApp.WhatsApp -> R.drawable.ic_provider_whatsapp
+    MessagingApp.Signal -> R.drawable.ic_provider_signal
+    MessagingApp.Telegram -> R.drawable.ic_provider_telegram
+    MessagingApp.Snapchat -> R.drawable.ic_provider_snapchat
 }
 
 private fun placeCall(context: Context, number: String) {

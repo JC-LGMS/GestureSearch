@@ -34,7 +34,7 @@ Tout se passe sur l'appareil ; aucun compte, aucune publicité.
 ### Actions
 - Un appui sur un contact avec un seul numéro appelle directement (permission téléphone demandée au premier appel, repli vers le clavier téléphonique si refusée).
 - Contact avec plusieurs numéros : le choix affiche le libellé Android de chaque numéro (Mobile, Travail…) et permet d'appeler le numéro choisi.
-- Boutons « Appeler » et « Message » sur la ligne d'un contact ; le message propose le SMS et, si elles sont installées, WhatsApp, Signal, Telegram et Snapchat (conversation par numéro pour WhatsApp, Signal et Telegram ; Snapchat ouvre l'appli après copie du numéro, avec message si la conversation par deep link est indisponible).
+- Boutons « Appeler » et « Message » sur la ligne d'un contact, avec icônes (téléphone et bulle de message) ; le message propose le SMS et, si elles sont installées, WhatsApp, Signal, Telegram et Snapchat avec leur icône (conversation par numéro pour WhatsApp, Signal et Telegram ; Snapchat ouvre l'appli après copie du numéro, avec message si la conversation par deep link est indisponible).
 - Après un appel ou le choix d'un fournisseur de message, la requête dessinée est réinitialisée pour la recherche suivante.
 - Un appui sur une appli l'ouvre ; un appui sur un réglage ouvre l'écran Android correspondant.
 

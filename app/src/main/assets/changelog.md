@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.31
+- Icônes ajoutées pour les actions « Appeler » et « Message », le choix du numéro et les fournisseurs de messagerie (SMS, WhatsApp, Signal, Telegram, Snapchat).
+
 ## 0.30
 - Après un appel ou le choix d'un fournisseur de message (SMS, WhatsApp, Signal, Telegram, Snapchat), la requête dessinée et les candidats sont réinitialisés pour la recherche suivante.
 

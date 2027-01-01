@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.31
+- Added icons for Call and Message actions, number chooser, and messaging providers (SMS, WhatsApp, Signal, Telegram, Snapchat).
+
 ## 0.30
 - After a call or choosing a messaging provider (SMS, WhatsApp, Signal, Telegram, Snapchat), the drawn query and candidates are reset for the next search.
 

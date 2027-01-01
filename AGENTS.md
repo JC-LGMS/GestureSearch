@@ -186,6 +186,8 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
   loupe à droite, écriture à gauche ; `ic_launcher_background.xml` orange `#FFA94A` →
   `#E2530A`) ; la pastille d'en-tête réutilise le foreground à 1,5×. Ne pas régénérer par
   image IA sans crédits disponibles.
+- Icônes vectorielles : actions `ic_call`/`ic_message`, fournisseurs `ic_provider_*`
+  (WhatsApp, Signal, Telegram, Snapchat), teintées par `Icon` ; ne pas utiliser d'images IA.
 - Widget unique `SearchWidgetProvider` (`res/xml/widget_search_info.xml`), redimensionnable
   horizontalement 1×1 → 2×1, fond `widget_background.xml` = même dégradé orange que
   l'icône. Ne pas recréer deux providers identiques.
